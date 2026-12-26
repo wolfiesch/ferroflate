@@ -116,12 +116,13 @@ To compress files from the command line on every core, use [wolf-zip](https://gi
 
 - **Decompression** is fuzzed against C zlib. Both must return the same bytes and agree on whether the input is valid, whether it arrives whole or in pieces.
 - **Compression** is fuzzed at every level. libdeflate and miniz_oxide must both unpack the result to the original data.
-- **Unchanged output** is fuzzed against version 0.2.2. One-shot compression, streaming and parts must write the same bytes.
+- **Determinism** is checked within a build. Reusing an encoder, resetting a stream or compressing parts independently must give the same bytes for the same input, settings and sequence of calls.
+- **Compatibility** means existing decoders can read new streams. The default encoder may choose different bytes across releases. Only `Deflater::matching_blood()` must keep matching Blood byte for byte.
 - **Streaming** is fuzzed by compressing in random steps and decompressing again.
 - **gzip** files with random headers, parts and damage are fuzzed against C zlib in the same way.
 - **The test suite** covers one-byte buffers, input cut off at every point, damaged streams and wrong checksums.
 
-[EVIDENCE.md](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE.md#fuzzing) lists the fuzzing done for each version.
+Compare compressed sizes and speed separately on the same benchmark inputs. [EVIDENCE.md](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE.md#fuzzing) lists the fuzzing done for each version.
 
 To fuzz it yourself, install `cargo-fuzz` and run `cargo +nightly fuzz run decode`, `reuse`, `gzip`, `stream`, `bytes`, `shapes`, `six` or `same`.
 

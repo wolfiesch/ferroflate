@@ -122,6 +122,32 @@ fn every_truncation_can_resume_and_reset() {
 }
 
 #[test]
+fn stored_blocks_resume_and_finish_with_no_room_for_the_next_block() {
+    let bytes = [0x5a; 256];
+    let mut encoded = Stream::stored(&bytes).data;
+    // An empty final block must finish even when the preceding copy filled output.
+    encoded.extend_from_slice(&[1, 0, 0, 255, 255]);
+    let end = encoded.len();
+    encoded.extend_from_slice(b"tail");
+
+    for cut in 0..=5 + bytes.len() {
+        let mut decoder = Inflater::new(false);
+        let mut out = [0; 256];
+        assert_eq!(decoder.decompress(&encoded[..cut], &mut out), Ok(false));
+        assert_eq!(decoder.total_in(), cut as u64);
+        let written = cut.saturating_sub(5);
+        assert_eq!(decoder.total_out(), written as u64);
+        assert_eq!(
+            decoder.decompress(&encoded[cut..], &mut out[written..]),
+            Ok(true)
+        );
+        assert_eq!(decoder.total_in(), end as u64);
+        assert_eq!(decoder.total_out(), bytes.len() as u64);
+        assert_eq!(out, bytes);
+    }
+}
+
+#[test]
 fn no_output_room_can_finish_or_leave_pending_output() {
     let mut decoder = Inflater::new(false);
     for zlib in [false, true] {
@@ -538,6 +564,29 @@ fn distances_with_codes_of_many_widths() {
     bits.code(7, 3);
     assert!(decompress_to_vec(&bits.data).unwrap() == expected);
     stream(&bits.data, &expected, false, &[(5000, 1024)]);
+}
+
+#[test]
+fn short_matches_with_a_single_length_and_distance() {
+    // The distance alphabet starts immediately after the code for length 3.
+    let mut lit = [0; 258];
+    lit[b'a' as usize..=b'c' as usize].fill(3);
+    lit[256] = 3;
+    lit[257] = 1;
+    let mut bits = Stream::stored(&[]);
+    bits.dynamic(&lit, &[0, 0, 0, 1]);
+    for _ in 0..256 {
+        for &byte in b"abcabcabcabca" {
+            bits.code(u32::from(byte - b'a') + 4, 3);
+        }
+        bits.code(0, 1);
+        bits.code(0, 1); // Copy three bytes from four back.
+    }
+    bits.code(7, 3);
+    let expected = b"abcabcabcabcaabc".repeat(256);
+    for first in [256, 1024, bits.data.len()] {
+        stream(&bits.data, &expected, false, &[(first, 127), (4096, 1024)]);
+    }
 }
 
 /// A match may start after the buffer's limit, if one before it in the same

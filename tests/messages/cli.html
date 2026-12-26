@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wolf-zip</title>
+</head>
+<body>
+<h1 id="wolf-zip">wolf-zip</h1>
+<p>Compress and decompress <code>.gz</code> files on every core, with gzip's options. Written in safe Rust on top of <a href="https://github.com/wolfiesch/ferroflate">ferroflate</a>.</p>
+<pre class="console"><code>cargo install wolf-zip</code></pre>
+<h2 id="use">Use</h2>
+<pre class="console"><code>wolf-zip big.log              # replaces big.log with big.log.gz
+wolf-zip -d big.log.gz        # and back
+tar c folder | wolf-zip -9 &gt; folder.tar.gz
+wolf-zip -p 4 -k big.log      # 4 threads, keep big.log</code></pre>
+<p>Any gzip reader can read the files. The same input, level and block size give the same bytes on any number of threads.</p>
+<p>To use it in place of gzip, link it under the names <code>gzip</code>, <code>gunzip</code> and <code>zcat</code> in a folder that comes first in your <code>PATH</code>.</p>
+<h2 id="differences-from-gnu-gzip">Differences from GNU gzip</h2>
+<ul>
+<li><strong>More levels.</strong> <code>-0</code> stores without compressing, and <code>--level 10</code> gives the smallest files, slowly. <code>-6</code>, the default, and <code>-7</code> are the same: both use level 7 of ferroflate.</li>
+<li><strong>Decompression</strong> decodes on one thread and writes on another. More threads do not help.</li>
+<li><strong>Not supported:</strong> <code>.Z</code> and <code>.zip</code> files, <code>--rsyncable</code>, <code>--ascii</code>, and the date and checksum columns of <code>-lv</code>.</li>
+</ul>
+<h2 id="license">License</h2>
+<p>The same as ferroflate: MIT and BSD-3-Clause. THIRD-PARTY-NOTICES.md has the full texts. Keep it with binary distributions.</p>
+</body>
+</html>

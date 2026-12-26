@@ -11,8 +11,7 @@ cargo-fuzz = true
 
 [dependencies]
 ferroflate = { path = ".." }
-# `six` and `same` require the same compressed bytes as this release. A change that is meant to
-# alter the output makes them fail. Move this to the release with that change once it is out.
+# Only matching_blood() promises the same bytes across releases.
 released = { package = "ferroflate", version = "=0.2.2" }
 libfuzzer-sys = "0.4"
 flate2 = { version = "1", default-features = false, features = ["zlib"] }

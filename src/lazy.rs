@@ -27,6 +27,8 @@ pub(crate) fn deflate(
     let (base_depth, apart, marks) = match level {
         4 => (1, 2_048, 36),
         5 => (2, 1_024, 68),
+        // Look farther for long matches at level 6, keeping Blood's usual depth for parity.
+        6 if !scratch.blood => (6, 1_024, 68),
         _ => (3, 1_024, 68),
     };
     let n = data.len();
@@ -91,10 +93,15 @@ pub(crate) fn deflate(
         };
         let chains = [earlier, links.earlier(short_links)];
         at = match links.mask + 1 {
-            4_096 => search.stretch::<4_096>(chains, data, at, stop, slab, &mut ts),
-            16_384 => search.stretch::<16_384>(chains, data, at, stop, slab, &mut ts),
-            32_768 => search.stretch::<32_768>(chains, data, at, stop, slab, &mut ts),
-            _ => search.stretch::<65_536>(chains, data, at, stop, slab, &mut ts),
+            4_096 => search.stretch::<4_096, false>(chains, data, at, stop, slab, &mut ts),
+            16_384 => search.stretch::<16_384, false>(chains, data, at, stop, slab, &mut ts),
+            32_768 => search.stretch::<32_768, false>(chains, data, at, stop, slab, &mut ts),
+            // The cursor only moves forward. Once a full window precedes it, every
+            // wrapped offset is valid for the rest of this stretch.
+            _ if at >= WINDOW => {
+                search.stretch::<65_536, true>(chains, data, at, stop, slab, &mut ts)
+            }
+            _ => search.stretch::<65_536, false>(chains, data, at, stop, slab, &mut ts),
         };
     }
     ts.reserve(slab, w, out, data, at, n - at);
@@ -102,11 +109,22 @@ pub(crate) fn deflate(
     ts.finish(slab, w, out, data);
 }
 
-/// Links wrap modulo the window. Equal positions stand for a full window, not distance zero.
+/// Offset from the start of the preceding window. Equal positions mean offset
+/// zero, a full window back. Before the window fills, clamp the distance to `at`.
+#[inline(always)]
+fn window_offset(from: usize, prev: usize) -> usize {
+    prev.wrapping_sub(from) & (WINDOW - 1)
+}
+
 #[inline(always)]
 fn link_dist(from: usize, prev: usize, at: usize) -> usize {
-    let back = from.wrapping_sub(prev + 1) & (WINDOW - 1);
-    (back + 1).min(at)
+    (WINDOW - window_offset(from, prev)).min(at)
+}
+
+/// The preceding window and the eight bytes at the cursor, before the encoder tail.
+#[inline(always)]
+fn probe_window(data: &[u8], at: usize) -> &[u8; WINDOW + 8] {
+    data[at - WINDOW..].leading().unwrap()
 }
 
 #[derive(Clone, Copy)]
@@ -131,7 +149,7 @@ struct Search {
 }
 
 impl Search {
-    fn stretch<const N: usize>(
+    fn stretch<const N: usize, const FULL: bool>(
         &self,
         chains: [&[u16]; 2],
         data: &[u8],
@@ -156,10 +174,20 @@ impl Search {
                     link_dist(at, prev, at)
                 }
             };
-            let near = distance(short[slot]);
-            let far = distance(long[slot]);
-            let nl = match8(data, at, at - near);
-            let fl = match8(data, at, at - far);
+            let (near, far, nl, fl) = if FULL {
+                let bytes = probe_window(data, at);
+                let near = window_offset(at, usize::from(short[slot]));
+                let far = window_offset(at, usize::from(long[slot]));
+                let nl = match8(bytes, WINDOW, near);
+                let fl = match8(bytes, WINDOW, far);
+                (WINDOW - near, WINDOW - far, nl, fl)
+            } else {
+                let near = distance(short[slot]);
+                let far = distance(long[slot]);
+                let nl = match8(data, at, at - near);
+                let fl = match8(data, at, at - far);
+                (near, far, nl, fl)
+            };
             if fl > nl {
                 Match { len: fl, dist: far }
             } else {
@@ -197,12 +225,21 @@ impl Search {
                         break;
                     }
                     place = usize::from(long[place & (N - 1)]);
-                    let dist = link_dist(from, place, at);
+                    let (dist, diff) = if FULL {
+                        let bytes = probe_window(data, at);
+                        let offset = window_offset(from, place);
+                        (
+                            WINDOW - offset,
+                            load_u64(bytes, offset) ^ load_u64(bytes, WINDOW),
+                        )
+                    } else {
+                        let dist = link_dist(from, place, at);
+                        (dist, load_u64(data, at - dist) ^ load_u64(data, at))
+                    };
                     if dist <= nearest {
                         break;
                     }
                     nearest = dist;
-                    let diff = load_u64(data, at - dist) ^ load_u64(data, at);
                     if diff >= 65_536 {
                         continue;
                     }

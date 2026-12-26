@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ferroflate – User guide</title>
+</head>
+<body>
+<h2 id="use">Use</h2>
+<pre class="toml"><code>[dependencies]
+ferroflate = &quot;0.2&quot;</code></pre>
+<pre class="rust"><code>use ferroflate::{inflate::Inflater, zlib};
+
+let original = b&quot;the quick brown fox &quot;.repeat(100);
+let compressed = zlib(&amp;original, 6);
+
+let mut decoder = Inflater::new(true); // expect a zlib header and checksum
+let mut decoded = vec![0; original.len()];
+assert!(decoder.decompress(&amp;compressed, &amp;mut decoded).unwrap());
+assert_eq!(decoded, original);</code></pre>
+<p>The zlib format is the one inside PNG and PDF files. For raw DEFLATE, as used inside ZIP files, call <code>deflate</code> and <code>Inflater::new(false)</code>. For <code>.gz</code> files, call <code>gzip</code> and <code>gzip::Decoder</code>:</p>
+<pre class="rust"><code>use ferroflate::{gzip, gzip::Decoder};
+
+let original = b&quot;the quick brown fox &quot;.repeat(100);
+let file = gzip(&amp;original, 6);
+
+let mut decoder = Decoder::new();
+let mut decoded = vec![0; original.len()];
+assert!(decoder.decompress(&amp;file, &amp;mut decoded).unwrap());
+assert_eq!(decoded, original);</code></pre>
+<p>A gzip file can hold several streams, one after another. The decoder stops after each one: call <code>reset</code> and go on with the rest of the input.</p>
+<p>To compress many separate inputs, reuse a <code>Deflater</code> and an output <code>Vec&lt;u8&gt;</code>. Each call appends a complete stream, so clear the <code>Vec</code> in between if you want one stream at a time.</p>
+<h3 id="levels">Levels</h3>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Storing without compression</td>
+</tr>
+<tr>
+<td>1, 2</td>
+<td>Speed</td>
+</tr>
+<tr>
+<td>3 to 5</td>
+<td>Fast with a better ratio</td>
+</tr>
+<tr>
+<td>6</td>
+<td>A good default</td>
+</tr>
+<tr>
+<td>7 to 9</td>
+<td>Favoring size over speed</td>
+</tr>
+<tr>
+<td>10</td>
+<td>The smallest output</td>
+</tr>
+</tbody>
+</table>
+<h3 id="streaming">Streaming</h3>
+<p><strong>Compress</strong> with <code>Encoder::new(zlib, level)</code> or <code>Encoder::gzip(level)</code>. Each call to <code>compress</code> takes new input and output slices. Advance them by <code>Progress::consumed</code> and <code>Progress::written</code>, and pass <code>Flush::Finish</code> at the end until <code>done</code> is true. <code>Flush::Sync</code> lets a reader decode everything so far. <code>Flush::Full</code> also lets it start reading from that point.</p>
+<p><strong>Decompress</strong> with <code>inflate::Inflater::new(zlib)</code> or <code>gzip::Decoder::new()</code>. After each call to <code>decompress</code>, advance the slices by the changes in <code>total_in()</code> and <code>total_out()</code>. The stream is complete only when the call returns <code>Ok(true)</code>. With a small output slice, a call may read up to 64 KiB of output ahead, so check <code>can_read_without_input()</code> before you wait for more input.</p>
+<h3 id="several-threads">Several threads</h3>
+<p>To compress files from the command line on every core, use <a href="https://github.com/wolfiesch/ferroflate/tree/main/cli">wolf-zip</a>, which takes gzip's options.</p>
+<p><code>Deflater::deflate_part</code> compresses one part of an input, with what comes before it as history. Compress the parts on any threads in any order, and join the outputs in order to get one DEFLATE stream.</p>
+<h3 id="limits">Limits</h3>
+<ul>
+<li>One-shot compression needs the whole input in memory. The streaming encoder buffers up to 512 KiB of input. If you pass everything in one first <code>Finish</code> call, it may buffer the whole result.</li>
+<li>Preset dictionaries are not supported. A zlib stream that needs one gives <code>Error::NeedDict</code> with its ID.</li>
+<li>For untrusted input, limit the total output yourself. An output slice limits only one call.</li>
+<li>Some old files state a smaller zlib window than they use. <code>Inflater::new_compatible</code> accepts them.</li>
+</ul>
+<h2 id="testing">Testing</h2>
+<ul>
+<li><strong>Decompression</strong> is fuzzed against C zlib. Both must return the same bytes and agree on whether the input is valid, whether it arrives whole or in pieces.</li>
+<li><strong>Compression</strong> is fuzzed at every level. libdeflate and miniz_oxide must both unpack the result to the original data.</li>
+<li><strong>Streaming</strong> is fuzzed by compressing in random steps and decompressing again.</li>
+<li><strong>gzip</strong> files with random headers, parts and damage are fuzzed against C zlib in the same way.</li>
+<li><strong>The test suite</strong> covers one-byte buffers, input cut off at every point, damaged streams and wrong checksums.</li>
+</ul>
+<p><a href="https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE.md#fuzzing">EVIDENCE.md</a> lists the fuzzing done for each version.</p>
+<p>To fuzz it yourself, install <code>cargo-fuzz</code> and run <code>cargo +nightly fuzz run decode</code>, <code>reuse</code>, <code>gzip</code>, <code>stream</code>, <code>bytes</code> or <code>shapes</code>.</p>
+<h2 id="where-it-comes-from">Where it comes from</h2>
+<p>The compressor and decompressor started as a port from the standard library of the <a href="https://github.com/anomalyco/blood">Blood</a> language, which in turn builds on <a href="https://github.com/ebiggers/libdeflate">libdeflate</a> and <a href="https://github.com/facebook/zstd">Zstandard</a>. Both have changed since, to be faster and to compress charts and small files better.</p>
+<p><code>Deflater::matching_blood()</code> still writes the same bytes as Blood v0.0.22. Blood numbers its levels differently: its levels 0 to 9 are 0, 2, 1, 3, 4, 6, 7, 8, 9 and 10 here. To check this against Blood itself, build the program in <code>parity/</code> and run <code>bash parity/run.sh PATH_TO_BINARY</code>.</p>
+<p>This project is independent of Blood and its authors. Up to version 0.2.0 it was called <code>blood-deflate</code>.</p>
+<h2 id="license">License</h2>
+<p>MIT for the port and for the Blood and libdeflate work it derives from, and BSD-3-Clause for the parts that follow Zstandard. <a href="THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a> has the full texts. Keep it with binary distributions.</p>
+</body>
+</html>
