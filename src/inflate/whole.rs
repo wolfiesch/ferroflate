@@ -42,7 +42,9 @@ pub(super) fn pays_off(lit: &[u8], input: usize) -> bool {
     // marks unused ones, and only gives the bit that is masked.
     let widths = lit[257..].iter().take(8);
     let short: usize = widths.map(|&width| (ALL >> width) & (ALL - 1)).sum();
-    input * (ALL + WEIGHT * short) > ENOUGH * ALL
+    // On short, mostly literal blocks the extra table costs more than the
+    // occasional combined match saves. Require at least one short match in eight.
+    short >= ALL / 8 && input * (ALL + WEIGHT * short) > ENOUGH * ALL
 }
 
 /// Totals from here on are not whole steps. It is a multiple of 64, so shifts

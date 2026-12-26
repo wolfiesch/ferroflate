@@ -27,8 +27,6 @@ pub(crate) fn deflate(
     let (base_depth, apart, marks) = match level {
         4 => (1, 2_048, 36),
         5 => (2, 1_024, 68),
-        // Look farther for long matches at level 6, keeping Blood's usual depth for parity.
-        6 if !scratch.blood => (6, 1_024, 68),
         _ => (3, 1_024, 68),
     };
     let n = data.len();
@@ -142,6 +140,28 @@ impl Match {
     }
 }
 
+/// Most probes have room for a full match. Bound both slices once, leaving
+/// only the tail of the input to the variable-length search.
+#[inline(always)]
+fn extend(data: &[u8], at: usize, earlier: usize, start: usize) -> usize {
+    if data.len() - at < MAX_MATCH {
+        return extend_to_limit(data, at, earlier, start);
+    }
+    let left = data[at..].leading::<MAX_MATCH>().unwrap();
+    let right = data[earlier..].leading::<MAX_MATCH>().unwrap();
+    let mut len = start;
+    while len <= MAX_MATCH - 8 {
+        let diff = load_u64(left, len) ^ load_u64(right, len);
+        if diff != 0 {
+            return len + (diff.trailing_zeros() >> 3) as usize;
+        }
+        len += 8;
+    }
+    // Overlap bytes already matched to cover the remainder with one word.
+    let diff = load_u64(left, MAX_MATCH - 8) ^ load_u64(right, MAX_MATCH - 8);
+    MAX_MATCH - 8 + (diff.trailing_zeros() >> 3) as usize
+}
+
 struct Search {
     least: usize,
     overlap: usize,
@@ -214,7 +234,7 @@ impl Search {
                 best = next;
             }
             if best.len == 8 {
-                best.len = extend_to_limit(data, at, at - best.dist, 8);
+                best.len = extend(data, at, at - best.dist, 8);
                 // Walk links near the end of the match to find a longer occurrence
                 // that starts here or after skipping up to two initial literals.
                 let mut from = at + best.len - self.overlap;
@@ -233,7 +253,12 @@ impl Search {
                             load_u64(bytes, offset) ^ load_u64(bytes, WINDOW),
                         )
                     } else {
-                        let dist = link_dist(from, place, at);
+                        let dist = if N == 4_096 {
+                            // No wrap or key change, even at the end of a match.
+                            (from - place).min(at)
+                        } else {
+                            link_dist(from, place, at)
+                        };
                         (dist, load_u64(data, at - dist) ^ load_u64(data, at))
                     };
                     if dist <= nearest {
@@ -245,7 +270,7 @@ impl Search {
                     }
                     let skip = usize::from(diff != 0) + usize::from(diff > 255);
                     let start = at + skip;
-                    let len = extend_to_limit(data, start, start - dist, 8 - skip);
+                    let len = extend(data, start, start - dist, 8 - skip);
                     let candidate = Match { len, dist };
                     if candidate.beats(best, skip) {
                         for &byte in &data[at..start] {
