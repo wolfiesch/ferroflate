@@ -2,7 +2,7 @@
 
 Up to version 0.2.0, ferroflate was called `blood-deflate`. Version 0.2.1 only changes the name.
 
-See [the 0.2.2 measurements](EVIDENCE-0.2.2.md) for all twelve engines and [Changes in 0.2.2](#changes-in-022) for the compressor changes.
+See [the 0.2.3 measurements](EVIDENCE-0.2.3.md) for all twelve engines and [Changes in 0.2.3](#changes-in-023) for how it compares with 0.2.2. [EVIDENCE-0.2.2.md](EVIDENCE-0.2.2.md) has the same tables for version 0.2.2.
 
 Measured with version 0.1.0, unless a section says otherwise. [EVIDENCE-0.1.1.md](EVIDENCE-0.1.1.md) and [EVIDENCE-0.1.2.md](EVIDENCE-0.1.2.md) have the same tables for versions 0.1.1 and 0.1.2. [Changes in 0.1.1](#changes-in-011), [Changes in 0.1.2](#changes-in-012) and [Changes in 0.2.0](#changes-in-020) sum up what is different.
 
@@ -399,6 +399,40 @@ Level 9 now searches a single chain of matches for independent inputs up to 64 K
 
 Short blocks need less setup. The decoder and public API are unchanged from 0.2.1. The [benchmark](bench/README.md) now calls five more Rust engines directly on Silesia. These engines do not take part in the file tests through flate2.
 
+## Changes in 0.2.3
+
+Version 0.2.3 compresses faster at level 6 and decodes short blocks faster. In the benchmark, all 336 compressed outputs are the same, byte for byte, as with 0.2.2. The public API is unchanged.
+
+- **Level 6** checks match lengths and distances with fewer bounds checks.
+- **Short dynamic blocks** get the table for decoding whole matches only when the block is likely to have enough short matches to pay for building it.
+- **Stored blocks** take fewer steps to decode.
+
+Speed relative to 0.2.2, as a geometric mean over the files. Above 1.00, 0.2.3 is faster. The two versions were timed in separate runs. The other engines, which did not change, moved by at most 0.8% on the Ryzen. On the M1, they moved by at most 0.4%, except by 1.8% when compressing pieces of 256 and 1024 bytes.
+
+| Task | Level | Ryzen 9 9950X3D | Apple M1 |
+|---|---|---:|---:|
+| Unzip wheels and Office files |  | 1.12 | 1.07 |
+| Unpack .crate files |  | 1.00 | 1.00 |
+| Unpack .crate files, 8 KiB reads |  | 1.00 | 0.99 |
+| Decompress PNG data |  | 1.00 | 1.00 |
+| Decompress Silesia |  | 0.99 | 1.00 |
+| Decompress pieces of 4096 bytes |  | 1.08 | 1.03 |
+| Decompress pieces of 65536 bytes |  | 1.02 | 1.01 |
+| Make .crate files | 6 | 1.03 | 1.06 |
+| Make ZIP files | 6 | 1.02 | 1.02 |
+| Write PNG files | 6 | 1.06 | 1.08 |
+| Compress Silesia | 6 | 1.07 | 1.09 |
+| Compress pieces of 4096 bytes | 6 | 0.99 | 1.01 |
+| Compress pieces of 65536 bytes | 6 | 1.02 | 1.06 |
+| Make ZIP files | 1 | 1.00 | 0.99 |
+| Make ZIP files | 9 | 1.00 | 0.99 |
+| Compress Silesia | 1 | 0.98 | 1.00 |
+
+Two results are slower without a known cause:
+
+- **Level 1 on the Ryzen.** `ooffice` compresses at 0.92 times the speed of 0.2.2 and `osdb` at 0.96 times. The code for level 1 did not change.
+- **Two small Office files on the M1.** In some processes, ZIP work on `poi-shapes-with-text.docx` and `poi-sample_pptx_grouping_issues.pptx` is much slower. Their medians at level 1 are 0.89 times the speed of 0.2.2. Version 0.2.2 has the same slow processes: in a separate test of 60 pairs, both files were slow together in 4 processes with 0.2.2 and in 2 with 0.2.3.
+
 ## Safety
 
 | Engine | `unsafe` blocks | `unsafe` functions |
@@ -476,3 +510,16 @@ Separate runs used four test variants. `six` reuses a compressor at level 6 and 
 | same | 2,472,429 | 919,011 | 0 |
 | bytes, level 9 only | 13,418,014 | 3,221,336 | 0 |
 | shapes, level 9 only | 722,888 | 254,103 | 0 |
+
+Version 0.2.3, commit `ead6e8bdc`, which has the library source of the release. These are libFuzzer executions, not distinct inputs. The last platform column is x86-64 with AddressSanitizer. The other two ran without sanitizers. `six` now compares a reused compressor at level 6 with a new one. `same` checks that reusing an encoder, resetting a stream or compressing parts independently gives the same bytes at every level, and that the results decode. It compares `Deflater::matching_blood()` with the output of a released version.
+
+| Target | x86-64 | Apple silicon | AddressSanitizer | Failures |
+|---|---:|---:|---:|---:|
+| decode | 15,845,636 | 4,097,545 | 248,782 | 0 |
+| reuse | 1,315,114 | 419,754 | 43,650 | 0 |
+| gzip | 2,665,693 | 1,004,399 | 74,375 | 0 |
+| stream | 1,142,605 | 449,069 | 30,013 | 0 |
+| bytes | 11,724,016 | 5,084,844 | 462,763 | 0 |
+| shapes | 667,700 | 295,274 | 21,748 | 0 |
+| six | 1,642,602 | 596,371 | 49,780 | 0 |
+| same | 901,205 | 344,644 | 41,883 | 0 |
