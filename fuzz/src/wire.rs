@@ -6,7 +6,7 @@ use flate2::{
 };
 use std::io::Write;
 
-/// Most output that zlib decodes of a file.
+/// Most output to check, apart from one byte to tell whether there is more.
 pub const CEILING: usize = 2 << 20;
 
 /// Takes decisions off the front of a fuzz input. After the end they go on at random, but always
@@ -296,15 +296,32 @@ pub fn decoder(format: Format) -> Decompress {
 
 /// Add the output of `input` to `out`, until the stream ends, fails or wants more input.
 pub fn inflate(zlib: &mut Decompress, input: &[u8], out: &mut Vec<u8>) -> End {
+    if out.len() > CEILING {
+        return End::Over;
+    }
     let start = zlib.total_in();
     loop {
+        if out.capacity() < CEILING {
+            out.reserve(1 << 15);
+        } else {
+            out.reserve_exact(1);
+        }
+        let before = (zlib.total_in(), out.len());
+        let rest = &input[(before.0 - start) as usize..];
+        // decompress_vec can fill all spare capacity, even if the Vec grew past the ceiling.
+        let result = if out.capacity() <= CEILING + 1 {
+            zlib.decompress_vec(rest, out, FlushDecompress::None)
+        } else {
+            let written = zlib.total_out();
+            out.resize((before.1 + (1 << 15)).min(CEILING + 1), 0);
+            let result = zlib.decompress(rest, &mut out[before.1..], FlushDecompress::None);
+            out.truncate(before.1 + (zlib.total_out() - written) as usize);
+            result
+        };
         if out.len() > CEILING {
             return End::Over;
         }
-        out.reserve(1 << 15);
-        let before = (zlib.total_in(), out.len());
-        let rest = &input[(before.0 - start) as usize..];
-        match zlib.decompress_vec(rest, out, FlushDecompress::None) {
+        match result {
             Ok(Status::StreamEnd) => return End::Done,
             Ok(_) if before == (zlib.total_in(), out.len()) => {
                 assert!(rest.is_empty());
@@ -331,5 +348,62 @@ fn cut(mut zlib: Decompress) -> End {
     End::Cut {
         stored,
         doomed: failed && out.is_empty(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroflate::read::GzDecoder;
+    use std::io::Read;
+
+    #[test]
+    fn output_ceiling_keeps_one_byte_of_excess_even_at_stream_end() {
+        let data = vec![0x5a; 3 << 20];
+        for len in [CEILING, CEILING + 1, data.len()] {
+            let file = by_zlib(Format::Gzip, &data[..len], 1, 15, usize::MAX);
+            let reference = Reference::new(Format::Gzip, &file);
+            assert!(reference.out == data[..len.min(CEILING + 1)]);
+            if len == CEILING {
+                assert_eq!(reference.end, End::Done);
+                assert_eq!(reference.ends, [(file.len(), len)]);
+            } else {
+                assert_eq!(reference.end, End::Over);
+                assert!(reference.ends.is_empty());
+            }
+
+            // Don't rely on the Vec's growth strategy to give zlib just enough room.
+            let mut out = Vec::with_capacity(data.len() + 1);
+            let mut zlib = decoder(Format::Gzip);
+            assert_eq!(inflate(&mut zlib, &file, &mut out), reference.end);
+            assert_eq!(zlib.total_out(), reference.out.len() as u64);
+            assert!(out == reference.out);
+
+            out.clear();
+            let mut reader = GzDecoder::with_limit(&file[..], CEILING as u64);
+            let result = reader.read_to_end(&mut out);
+            assert!(out == reference.out[..CEILING]);
+            if len == CEILING {
+                assert_eq!(result.unwrap(), len);
+            } else {
+                let error = result.unwrap_err();
+                assert_eq!(
+                    error.get_ref().unwrap().downcast_ref(),
+                    Some(&DecompressError::OutputLimit)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn gzip_members_share_the_output_ceiling() {
+        let member = by_zlib(Format::Gzip, &vec![7; 1 << 20], 1, 15, usize::MAX);
+        let reference = Reference::new(Format::Gzip, &member.repeat(3));
+        assert_eq!(reference.end, End::Over);
+        assert_eq!(reference.out.len(), CEILING + 1);
+        assert_eq!(
+            reference.ends,
+            [(member.len(), 1 << 20), (2 * member.len(), CEILING)]
+        );
     }
 }

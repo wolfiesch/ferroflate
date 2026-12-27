@@ -41,16 +41,17 @@ fn left(source: &Source) -> usize {
     source.kept.len() + source.inner.len()
 }
 
-/// Read until the end, an error of the stream, more than the ceiling or `most` calls.
+/// Read until the end, an error of the stream, `stop_at` bytes or `most` calls.
 fn drain<'a>(
     decoder: &mut impl Decoder<'a>,
     rooms: [usize; 4],
     most: usize,
+    stop_at: usize,
 ) -> (Vec<u8>, io::Result<()>) {
     let (mut out, mut idle) = (Vec::new(), 0);
-    let mut buffer = vec![0; rooms.into_iter().max().unwrap()];
+    let mut buffer = vec![0; rooms.into_iter().max().unwrap().min(stop_at)];
     for call in 0..most {
-        let output = &mut buffer[..rooms[call % 4]];
+        let output = &mut buffer[..rooms[call % 4].min(stop_at - out.len())];
         let (room, calls, before) = (output.len(), decoder.source().calls, left(decoder.source()));
         match decoder.read(output) {
             Ok(0) if room == 0 => assert_eq!(decoder.source().calls, calls),
@@ -70,7 +71,7 @@ fn drain<'a>(
         }
         idle += 1;
         assert!(idle < decoder.source().patience(), "no progress");
-        if out.len() > CEILING {
+        if out.len() == stop_at {
             break;
         }
     }
@@ -95,7 +96,7 @@ fn check_error<'a>(decoder: &mut impl Decoder<'a>, error: &io::Error, end: End, 
         _ => false,
     };
     assert!(right, "{error:?} for {end:?}");
-    let (out, again) = drain(decoder, [9; 4], usize::MAX);
+    let (out, again) = drain(decoder, [9; 4], usize::MAX, 9);
     let again = again.unwrap_err();
     assert!(out.is_empty());
     assert_eq!(again.kind(), error.kind());
@@ -111,7 +112,10 @@ fn one<'a>(
     end: End,
     lenient: bool,
 ) -> Option<Source<'a>> {
-    let (out, result) = drain(&mut decoder, rooms, usize::MAX);
+    // For the last member of an oversized file, expected already includes the extra byte.
+    let over = ends.is_none() && end == End::Over;
+    let stop_at = if over { expected.len() } else { CEILING + 1 };
+    let (out, result) = drain(&mut decoder, rooms, usize::MAX, stop_at);
     if let Err(error) = result {
         assert!(expected.starts_with(&out));
         assert!(lenient || out.len() == expected.len());
@@ -119,14 +123,13 @@ fn one<'a>(
         check_error(&mut decoder, &error, end, lenient);
         return None;
     }
+    assert!(out == expected);
     let Some(after) = ends else {
-        assert!(end == End::Over && out.len() > CEILING);
-        assert!(out.starts_with(expected) || expected.starts_with(&out));
+        assert!(over);
         return None;
     };
-    assert!(out == expected);
     // The end stays the end.
-    let (more, again) = drain(&mut decoder, [9; 4], usize::MAX);
+    let (more, again) = drain(&mut decoder, [9; 4], usize::MAX, 9);
     assert!(more.is_empty() && again.is_ok());
     let (mut source, unused) = decoder.parts();
     source.kept.splice(..0, unused);
@@ -150,8 +153,8 @@ fuzz_target!(|input: &[u8]| {
     macro_rules! early {
         ($decoder:expr) => {{
             let mut decoder = $decoder;
-            let (out, _) = drain(&mut decoder, rooms, stop);
-            assert!(zlib.out.starts_with(&out) || zlib.end == End::Over);
+            let (out, _) = drain(&mut decoder, rooms, stop, CEILING + 1);
+            assert!(zlib.out.starts_with(&out));
             let (source, mut rest) = decoder.parts();
             rest.extend_from_slice(source.inner);
             assert!(file.ends_with(&rest));
@@ -173,9 +176,12 @@ fuzz_target!(|input: &[u8]| {
     } else {
         zlib.ends.first().copied()
     };
-    if let Some((read, written)) = complete.filter(|&(_, n)| !lenient && n <= CEILING) {
+    if !lenient && (complete.is_some() || zlib.end == End::Over) {
+        let written = complete.map_or(zlib.out.len(), |(_, n)| n);
         let limit = match stop % 4 {
             0 => 0,
+            // When zlib stopped early, only limits below the known prefix are decidable.
+            _ if complete.is_none() => CEILING,
             1 => written.saturating_sub(1),
             2 => written,
             _ => written + 1,
@@ -186,7 +192,7 @@ fuzz_target!(|input: &[u8]| {
                 let mut out = Vec::new();
                 let result = buffered.read_to_end(&mut out);
                 let mut plain = $name::with_limit(source(), limit as u64);
-                let (fragmented, verdict) = drain(&mut plain, rooms, usize::MAX);
+                let (fragmented, verdict) = drain(&mut plain, rooms, usize::MAX, CEILING + 1);
                 assert!(out == zlib.out[..written.min(limit)] && out == fragmented);
                 if written > limit {
                     for error in [result.unwrap_err(), verdict.unwrap_err()] {
@@ -199,6 +205,7 @@ fuzz_target!(|input: &[u8]| {
                 } else {
                     assert_eq!(result.unwrap(), written);
                     verdict.unwrap();
+                    let (read, _) = complete.unwrap();
                     assert_eq!(buffered.into_inner(), &file[read..]);
                 }
             }};

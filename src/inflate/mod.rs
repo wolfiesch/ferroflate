@@ -571,7 +571,7 @@ impl Decoder {
                         whole = !d.separate
                             || whole::pays_off(
                                 &d.lengths[..d.lit_count],
-                                (d.seen + input.len()).max(d.before),
+                                d.seen.saturating_add(input.len()).max(d.before),
                             );
                         if much || whole {
                             d.tables.widen();
@@ -619,7 +619,7 @@ impl Decoder {
                         codes::<true>(&mut span, tables);
                     }
                     if let Some(seen) = seen {
-                        *seen += available - span.input.len();
+                        *seen = seen.saturating_add(available - span.input.len());
                     }
                     if matches!(span.next, Ok(State::Codes)) {
                         last_codes(&mut span, tables);
@@ -898,3 +898,20 @@ fn last_codes(span: &mut Span<'_, '_>, tables: &Tables) {
 #[cold]
 #[inline(always)]
 fn rarely() {}
+
+#[test]
+fn long_block_still_decodes_when_the_table_estimate_saturates() {
+    // A raw dynamic block from zlib level 6, encoding 64 KiB of zeroes.
+    let mut wire = [0; 78];
+    wire[..14].copy_from_slice(&[237, 193, 1, 1, 0, 0, 0, 128, 144, 254, 175, 238, 8, 10]);
+    wire[77] = 106;
+    let mut out = alloc::vec![1; 65_536];
+    let mut inflater = Inflater::new(false);
+    assert!(!inflater.decompress(&wire[..24], &mut out).unwrap());
+    // Model a dynamic block spanning the 32-bit byte counter without a 4 GiB fixture.
+    inflater.decoder.dynamic.as_mut().unwrap().seen = usize::MAX - 1;
+    let at = inflater.total_out() as usize;
+    assert!(inflater.decompress(&wire[24..], &mut out[at..]).unwrap());
+    assert_eq!(inflater.total_out(), out.len() as u64);
+    assert!(out.iter().all(|&b| b == 0));
+}

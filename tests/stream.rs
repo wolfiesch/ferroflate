@@ -4,7 +4,7 @@ use std::io::Read;
 use ferroflate::{deflate, gzip, zlib, Encoder, Flush, Progress};
 use flate2::{read::GzDecoder, Decompress, FlushDecompress, Status};
 
-/// Most input a first `Finish` accepts before its output is delivered.
+/// Ordinary streaming calls encode up to this much input at once.
 const CAP: usize = 2 * 1024 * 1024;
 
 fn push(e: &mut Encoder, mut data: &[u8], mode: Flush, width: usize, wire: &mut Vec<u8>) {
@@ -49,26 +49,18 @@ fn mixed(len: usize) -> Vec<u8> {
 
 /// Encodes with a first `Finish` and one byte of output room per call, so every call shows
 /// how much input was accepted and how much output was still waiting.
-fn finish_by_byte(e: &mut Encoder, mut data: &[u8]) -> Vec<u8> {
-    let mut wire = Vec::new();
-    let mut accepted_at = 0;
-    loop {
-        let waiting = e.has_pending_output();
-        let mut byte = [0];
-        let p = e.compress(data, &mut byte, Flush::Finish);
-        let expected = if waiting { 0 } else { data.len().min(CAP) };
-        assert_eq!((p.consumed, p.written), (expected, 1));
-        if !waiting {
-            accepted_at = wire.len();
-        }
-        data = &data[p.consumed..];
+fn finish_by_byte(e: &mut Encoder, data: &[u8]) -> Vec<u8> {
+    let mut byte = [0];
+    let mut p = e.compress(data, &mut byte, Flush::Finish);
+    assert_eq!((p.consumed, p.written), (data.len(), 1));
+    let mut wire = vec![byte[0]];
+    while !p.done {
+        assert!(e.has_pending_output());
+        p = e.compress(&[], &mut byte, Flush::Finish);
+        assert_eq!((p.consumed, p.written), (0, 1));
         wire.push(byte[0]);
-        assert!(wire.len() - accepted_at <= CAP + CAP / 1000 + 64);
-        if p.done {
-            assert!(data.is_empty());
-            return wire;
-        }
     }
+    wire
 }
 
 #[test]
@@ -255,7 +247,7 @@ fn long_slices_continue_earlier_input_and_each_other() {
 }
 
 #[test]
-fn long_first_finish_is_chunked_the_same_way_for_any_output_width() {
+fn long_first_finish_accepts_every_byte_before_draining() {
     let input = mixed(2 * CAP + 300_000);
     let mut encoders = [
         Encoder::new(false, 0),
@@ -275,10 +267,8 @@ fn long_first_finish_is_chunked_the_same_way_for_any_output_width() {
             push(encoder, input, Flush::Finish, width, &mut other);
             assert!(wire == other, "{name} width={width}");
         }
-        if n <= CAP {
-            let one_shot = [deflate, zlib, gzip][wrap](input, level);
-            assert!(wire == one_shot, "{name} differs from one-shot");
-        }
+        let one_shot = [deflate, zlib, gzip][wrap](input, level);
+        assert!(wire == one_shot, "{name} differs from one-shot");
         let mut back = Vec::new();
         if wrap == 2 {
             GzDecoder::new(&wire[..]).read_to_end(&mut back).unwrap();
@@ -328,13 +318,8 @@ fn reset_during_a_long_first_finish_forgets_it() {
     let input = mixed(CAP + 1_200_000);
     for level in [0, 1, 3, 6, 9] {
         let mut encoder = Encoder::new(true, level);
-        // Stop with the second chunk accepted and its output waiting.
-        let mut at = 0;
-        while at <= CAP {
-            at += encoder
-                .compress(&input[at..], &mut [0; 4093], Flush::Finish)
-                .consumed;
-        }
+        let p = encoder.compress(&input, &mut [0; 4093], Flush::Finish);
+        assert_eq!(p.consumed, input.len());
         assert!(encoder.has_pending_output());
         encoder.reset();
         // Later input of an ordinary stream is still buffered in chunks of 512 KiB.

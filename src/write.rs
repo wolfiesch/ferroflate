@@ -48,9 +48,15 @@
 //!
 //! Errors of the sink are passed on, except that writes are repeated after
 //! [`Interrupted`](ErrorKind::Interrupted). A sink that takes no bytes gives
-//! [`WriteZero`](ErrorKind::WriteZero). The encoder keeps what the sink has not taken. It is sent
-//! by the next call, so after an error such as [`WouldBlock`](ErrorKind::WouldBlock) you can repeat
-//! the call that failed. As output is buffered, an error can come from data written earlier.
+//! [`WriteZero`](ErrorKind::WriteZero). The encoder keeps output the sink has not taken. An error
+//! can come from data written earlier.
+//!
+//! With a nonblocking sink, loop over [`Write::write`] and advance by each successful count.
+//! After [`WouldBlock`](ErrorKind::WouldBlock), wait for the sink and retry the remaining input.
+//! Retrying [`Write::write_all`] can duplicate a prefix it already accepted.
+//!
+//! If `flush` or `try_finish` would block, retry that operation when the sink is ready.
+//! For `reset`, retry with the sink returned in [`ResetError`].
 
 use alloc::{vec, vec::Vec};
 use core::{fmt, mem, ops::Range};

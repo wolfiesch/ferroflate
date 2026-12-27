@@ -1,5 +1,5 @@
 #![no_main]
-//! Finish a stream of 2 to 5 MB in the first call, which the encoder compresses in chunks of 2 MiB.
+//! Finish a stream of 2 to 5 MB in the first call and drain with empty input.
 //! The output room of the calls, and what the encoder did before a reset, must not change the bytes.
 //! Every input makes a long stream. Short ones are extended with bytes derived from them, because a
 //! short run without a corpus only tries inputs of a few bytes.
@@ -8,7 +8,7 @@ use ferroflate_fuzz::expand;
 use flate2::{Decompress, FlushDecompress, Status};
 use libfuzzer_sys::fuzz_target;
 
-/// Most input a first `Finish` accepts before its output is delivered.
+/// Ordinary streaming chunk size. A first `Finish` also has to take longer inputs.
 const CHUNK: usize = 2 * 1024 * 1024;
 /// Calls per stream that may have less than 4 KiB of room, so that no input takes long.
 const SMALL_CALLS: usize = 10_000;
@@ -80,14 +80,13 @@ fn encoder(format: usize, level: u8) -> Encoder {
 }
 
 /// Finish `data`, asking `room` for the size of each buffer, given the length of the output so far.
-/// Also return that length for each call that accepted input.
 fn encode(
     encoder: &mut Encoder,
     data: &[u8],
     buffer: &mut [u8],
     mut room: impl FnMut(usize) -> usize,
-) -> (Vec<u8>, Vec<usize>) {
-    let (mut wire, mut accepted, mut at) = (Vec::new(), Vec::new(), 0);
+) -> Vec<u8> {
+    let (mut wire, mut at) = (Vec::new(), 0);
     loop {
         let room = room(wire.len());
         let waiting = encoder.has_pending_output();
@@ -97,15 +96,9 @@ fn encode(
             assert_eq!(encoder.has_pending_output(), waiting);
             continue;
         }
-        // Without output to deliver, the next chunk must be accepted.
-        assert!(waiting || p.consumed > 0);
-        // Only the end leaves room unused.
+        assert_eq!(p.consumed, data.len() - at);
         assert!(p.written == room || p.done);
-        if p.consumed > 0 {
-            accepted.push(wire.len());
-        }
         at += p.consumed;
-        assert!(at.is_multiple_of(CHUNK) || at == data.len());
         wire.extend_from_slice(&buffer[..p.written]);
         assert_eq!(p.done, at == data.len() && !encoder.has_pending_output());
         if p.done {
@@ -117,7 +110,7 @@ fn encode(
                 };
                 assert_eq!(again, expected);
             }
-            return (wire, accepted);
+            return wire;
         }
     }
 }
@@ -177,10 +170,9 @@ fuzz_target!(|input: &[u8]| {
     let width_one = 64 + usize::from(width & 63) * 64;
     let mut buffer = vec![0; len + len / 1000 + 5000];
     let mut first = encoder(format, level);
-    let (wire, accepted) = encode(&mut first, &data, &mut buffer, |_| width_one);
+    let wire = encode(&mut first, &data, &mut buffer, |_| width_one);
 
-    // An encoder that was reset with output waiting, or after the end if the room was enough. The
-    // most room is just enough for a chunk of noise, so that the next chunk is accepted too.
+    // Reset while output is waiting, or after the end if the room was enough.
     let old_level = before % 11;
     let mut second = encoder(format, old_level);
     let room = 1 + usize::from(before >> 4) * 140_000;
@@ -192,22 +184,13 @@ fuzz_target!(|input: &[u8]| {
     }
     let mut varied = rooms();
     let mut calls = 0;
-    let (other, _) = encode(&mut second, &data, &mut buffer, |at| {
+    let other = encode(&mut second, &data, &mut buffer, |at| {
         calls += 1;
         match width >> 6 {
-            // All in one call.
             0 => len + len / 1000 + 5000,
-            // One byte at a time where the output of a chunk ends, so that a call ends there too.
-            1 => {
-                let near = |start: &&usize| (**start..=**start + width_one).contains(&at);
-                let next = accepted.iter().find(|&&start| start > at);
-                match accepted[1..].iter().find(near) {
-                    Some(_) => 1,
-                    None => varied.next().min(next.map_or(usize::MAX, |next| next - at)),
-                }
-            }
-            // Past the end of the first chunk's output in one call, then any size.
-            2 if calls == 1 => accepted.get(1).map_or(1, |start| start + width_one),
+            1 if at + width_one >= wire.len() => 1,
+            1 => varied.next().min(wire.len() - at - width_one),
+            2 if calls == 1 => wire.len() - 1,
             _ => varied.next(),
         }
     });
@@ -215,17 +198,14 @@ fuzz_target!(|input: &[u8]| {
         wire == other,
         "the output room or a reset changed the output"
     );
-    if len <= CHUNK {
-        let one_shot = [ferroflate::deflate, ferroflate::zlib, ferroflate::gzip][format];
-        assert!(wire == one_shot(&data, level), "not the one-shot output");
-    }
+    let one_shot = [ferroflate::deflate, ferroflate::zlib, ferroflate::gzip][format];
+    assert!(wire == one_shot(&data, level), "not the one-shot output");
 
     // Reset after a completed long stream.
     let short = &data[len - 1 - usize::from(*lead) * 257..];
     first.reset();
     let mut varied = rooms();
-    let (again, _) = encode(&mut first, short, &mut buffer, |_| varied.next());
-    let one_shot = [ferroflate::deflate, ferroflate::zlib, ferroflate::gzip][format];
+    let again = encode(&mut first, short, &mut buffer, |_| varied.next());
     assert!(again == one_shot(short, level), "reset kept something");
 
     // Two unrelated decoders. Both check the trailer, and zlib also tells where the stream ends.

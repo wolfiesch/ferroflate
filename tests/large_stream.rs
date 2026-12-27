@@ -1,10 +1,10 @@
-//! First `Finish` calls with more than the 2 MiB that are encoded at once.
+//! First `Finish` calls with more input than an ordinary streaming chunk.
 use std::io::Read;
 
 use ferroflate::{Encoder, Flush, Progress};
 use flate2::bufread::{DeflateDecoder, GzDecoder, ZlibDecoder};
 
-/// Most input a first `Finish` accepts before its output is delivered.
+/// Most input an ordinary streaming call encodes at once.
 const CHUNK: usize = 2 * 1024 * 1024;
 
 fn noise(len: usize) -> Vec<u8> {
@@ -46,6 +46,8 @@ fn finish(e: &mut Encoder, mut data: &[u8], rooms: &[usize]) -> Vec<u8> {
         if room == 0 {
             assert_eq!(p, Progress::default());
             assert_eq!(e.has_pending_output(), waiting);
+        } else {
+            assert_eq!(p.consumed, data.len());
         }
         data = &data[p.consumed..];
         wire.extend_from_slice(&buffer[..p.written]);
@@ -72,90 +74,61 @@ fn check(format: usize, wire: &[u8], data: &[u8]) {
 }
 
 #[test]
-fn a_call_can_end_just_before_at_or_after_a_chunk() {
+fn a_call_can_end_just_before_at_or_after_the_last_byte() {
     let input = letters(2 * CHUNK + 40_000);
     for (format, level) in [(0, 1), (1, 6), (2, 0)] {
         let mut e = encoder(format, level);
-        // Find where the output of the first chunk ends: only there is no output waiting.
-        let mut near = 0;
-        let mut data = &input[..];
-        let mut buffer = vec![0; 4096];
-        loop {
-            let p = e.compress(data, &mut buffer, Flush::Finish);
-            data = &data[p.consumed..];
-            if data.len() < input.len() - CHUNK {
-                break;
-            }
-            near += p.written;
-        }
-        e.reset();
-        let mut buffer = vec![0; near + 4096];
-        let p = e.compress(&input, &mut buffer[..near], Flush::Finish);
-        assert_eq!((p.consumed, p.written), (CHUNK, near));
-        let mut end = near;
-        while e.has_pending_output() {
-            let p = e.compress(&input[CHUNK..], &mut buffer[..1], Flush::Finish);
-            assert_eq!((p.consumed, p.written, p.done), (0, 1, false));
-            end += 1;
-        }
-
-        e.reset();
-        let wire = finish(&mut e, &input, &[2 * input.len()]);
+        let wire = finish(&mut e, &input, &[4096]);
         check(format, &wire, &input);
-        for (first, accepted) in [(end - 1, CHUNK), (end, CHUNK), (end + 1, 2 * CHUNK)] {
+        let end = wire.len();
+        for first in [end - 1, end, end + 1] {
             e.reset();
-            let p = e.compress(&input, &mut buffer[..first], Flush::Finish);
-            assert_eq!((p.consumed, p.written, p.done), (accepted, first, false));
-            assert_eq!(e.has_pending_output(), first != end);
+            let mut buffer = vec![0; first];
+            let p = e.compress(&input, &mut buffer, Flush::Finish);
+            assert_eq!(p.consumed, input.len());
+            assert_eq!(p.done, first >= end);
+            assert_eq!(e.has_pending_output(), first < end);
+            assert!(buffer[..p.written] == wire[..first.min(end)]);
             e.reset();
-            let rooms = [first, 0, 1, 0, 7, 65_536, 3, 0, 4096];
-            assert!(
-                finish(&mut e, &input, &rooms) == wire,
-                "format {format} level {level} first {first} of {end}"
-            );
+            assert!(finish(&mut e, &input, &[0, first, 0, 1, 4096]) == wire);
         }
     }
 }
 
 #[test]
-fn matches_reach_into_the_chunk_before() {
+fn matches_reach_across_the_streaming_chunk_size() {
     let mut input = noise(CHUNK);
     input.extend_from_within(CHUNK - 32_768 + 3..CHUNK - 2_000);
     for level in 1..=10 {
         let mut e = Encoder::new(true, level);
-        // The second chunk starts in the same call as the first, or in a later one.
-        let wire = finish(&mut e, &input, &[2 * input.len()]);
-        // Noise only grows, by less than 1 in 1000.
-        assert!(wire.len() < CHUNK + CHUNK / 1000 + 1000, "level {level}");
-        e.reset();
-        assert!(finish(&mut e, &input, &[4096]) == wire, "level {level}");
+        // Force a real streaming boundary. A first Finish would use the one-shot parser.
+        let mut wire = vec![0; 2 * input.len()];
+        let p = e.compress(&input[..CHUNK], &mut wire, Flush::None);
+        assert_eq!(p.consumed, CHUNK);
+        assert!(!e.has_pending_output());
+        wire.truncate(p.written);
+        let tail = finish(&mut e, &input[CHUNK..], &[4096]);
+        assert!(tail.len() < 1000, "level {level}");
+        wire.extend(tail);
         check(1, &wire, &input);
     }
 }
 
 #[test]
-fn level_changes_apply_to_the_next_chunk() {
+fn level_changes_do_not_alter_pending_output() {
     let input = letters(CHUNK + 500_000);
     for (old, new) in [(0, 9), (6, 0)] {
-        let encode = |new: u8, room: usize| {
-            let mut e = Encoder::gzip(old);
-            let mut buffer = vec![0; room];
-            let p = e.compress(&input, &mut buffer, Flush::Finish);
-            assert_eq!((p.consumed, p.written), (CHUNK, room));
-            // The first chunk is encoded already, and its output is waiting.
-            assert!(e.has_pending_output());
-            e.set_level(new);
-            buffer.extend(finish(&mut e, &input[CHUNK..], &[room]));
-            buffer
-        };
-        let wire = encode(new, 1);
-        assert!(wire == encode(new, 4093), "levels {old} and {new}");
+        let mut e = Encoder::gzip(old);
+        let mut wire = vec![0; 1];
+        let p = e.compress(&input, &mut wire, Flush::Finish);
+        assert_eq!((p.consumed, p.written), (input.len(), 1));
+        assert!(e.has_pending_output());
+        e.set_level(new);
+        wire.extend(finish(&mut e, &[], &[4093]));
+        assert!(wire == ferroflate::gzip(&input, old));
         check(2, &wire, &input);
-        let unchanged = encode(old, 4093);
-        let same = wire.iter().zip(&unchanged).take_while(|(a, b)| a == b);
-        // The letters take at least 3 bits each at any level.
-        assert!(same.count() > CHUNK * 3 / 8, "levels {old} and {new}");
-        assert_eq!(wire.len() < unchanged.len(), new > old);
+        e.reset();
+        assert!(finish(&mut e, &input, &[4093]) == ferroflate::gzip(&input, new));
     }
 }
 

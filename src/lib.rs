@@ -32,11 +32,6 @@
 //! decompress with an optional output limit, and `write` to compress into a sink. To compress
 //! one input on several threads, see [`Deflater::deflate_part`].
 //!
-//! On Linux with glibc, the first compression of more than 1 KiB raises a glibc limit for the whole
-//! process: it then keeps up to about 3 MiB of freed memory per heap instead of returning it to the
-//! system, so that new encoders start faster. To prevent this, set `M_TRIM_THRESHOLD` yourself, with
-//! `mallopt` or `GLIBC_TUNABLES`.
-//!
 //! The lazy search follows libdeflate and the planner follows Zstandard. `THIRD-PARTY-NOTICES.md`
 //! holds all three licences.
 #![no_std]
@@ -114,9 +109,6 @@ impl Deflater {
         } else if n < 3 || (n == 3 && start == 0) {
             small::tiny(w, out, &input[start..]);
         } else {
-            if n > 1_024 {
-                keep_memory();
-            }
             out.reserve(n / 2 + 64);
             match (n, level) {
                 (..=1_024, _) => small::small(w, out, input, &mut self.scratch),
@@ -275,22 +267,6 @@ pub(crate) fn zeroed(buffer: &mut Vec<u16>, need: usize) -> &mut [u16] {
         buffer.fill(0);
     }
     buffer
-}
-
-/// Above a limit, glibc returns freed memory to the system. Getting it back for the next encoder can
-/// take longer than compressing a small input. Freeing one large block raises that limit to twice
-/// its size, for the whole process. Once is enough, with more than half of what an encoder holds.
-#[inline]
-fn keep_memory() {
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    {
-        use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
-        static DONE: AtomicBool = AtomicBool::new(false);
-        if !DONE.load(Relaxed) {
-            DONE.store(true, Relaxed);
-            drop(core::hint::black_box(Vec::<u8>::with_capacity(3 << 19)));
-        }
-    }
 }
 
 /// The first `need` entries of `buffer`, replaced by a zeroed buffer if it is too short.

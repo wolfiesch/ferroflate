@@ -169,8 +169,7 @@ To compress files from the command line on every core, use [wolf-zip](https://gi
 
 ### Limits
 
-- On Linux with glibc, the first compression of more than 1 KiB raises a glibc limit for the whole process: it then keeps up to about 3 MiB of freed memory per heap instead of returning it to the system, so that new encoders start faster. To prevent this, set `M_TRIM_THRESHOLD` yourself, with `mallopt` or `GLIBC_TUNABLES`.
-- One-shot compression needs the whole input in memory. The streaming encoder buffers up to 512 KiB of input. If your first call uses `Flush::Finish`, it takes up to 2 MiB of input at a time and may buffer both that and its output. Longer input can give different bytes than one-shot compression.
+- One-shot compression needs the whole input in memory. A first `Flush::Finish` with room for output takes all the input and may buffer the whole compressed result. Drain it with empty input until `done`. To bound buffering, feed smaller pieces with `Flush::None` before finishing.
 - Preset dictionaries are not supported. A zlib stream that needs one gives `Error::NeedDict` with its ID.
 - For untrusted input, use the one-shot functions, the limited streaming decoders or `with_limit` on the `read` and `bufread` adapters. Stopping after a fixed number of bytes with `Read::take` alone won't tell you if there's more output or a bad trailer.
 - `undeflate`, `unzlib` and `gunzip` return `DecompressError::AllocationFailed` if they can't reserve space for the output `Vec`. For large files, especially on 32-bit systems, use a limited streaming decoder with a reusable buffer.
