@@ -53,7 +53,7 @@ dependencies = [
 
 [[package]]
 name = "ferroflate"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "crc32fast",
  "simd-adler32",
@@ -64,7 +64,7 @@ name = "ferroflate-fuzz"
 version = "0.0.0"
 dependencies = [
  "ferroflate 0.2.2",
- "ferroflate 0.2.3",
+ "ferroflate 0.2.4",
  "flate2",
  "libdeflater",
  "libfuzzer-sys",
