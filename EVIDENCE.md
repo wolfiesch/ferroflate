@@ -407,7 +407,7 @@ Version 0.2.3 compresses faster at level 6 and decodes short blocks faster. In t
 - **Short dynamic blocks** get the table for decoding whole matches only when the block is likely to have enough short matches to pay for building it.
 - **Stored blocks** take fewer steps to decode.
 
-Speed relative to 0.2.2, as a geometric mean over the files. Above 1.00, 0.2.3 is faster. The two versions were timed in separate runs. The other engines, which did not change, moved by at most 0.8% on the Ryzen. On the M1, they moved by at most 0.4%, except by 1.8% when compressing pieces of 256 and 1024 bytes.
+Speed relative to 0.2.2, as a geometric mean over the files. Above 1.00, 0.2.3 is faster. The two versions were timed in separate runs, so small differences can come from the machine. The other engines did not change, and show how much. On the Ryzen, their average moved by at most 0.8% in any row, and a single engine by at most 2.7%. On the M1, their average moved by at most 0.4% and a single engine by at most 2.4%, except when compressing pieces of 256 to 4096 bytes. There, the average moved by up to 1.8% and a single engine by up to 18%.
 
 | Task | Level | Ryzen 9 9950X3D | Apple M1 |
 |---|---|---:|---:|
