@@ -26,6 +26,44 @@ fn push(e: &mut Encoder, mut data: &[u8], mode: Flush, width: usize, wire: &mut 
     );
 }
 
+/// Zeros, a slow ramp, noise and text, 256 KiB of each in turn.
+fn mixed(len: usize) -> Vec<u8> {
+    let mut state = 7u32;
+    (0..len)
+        .map(|i| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            match i >> 18 & 3 {
+                0 => 7,
+                1 => (i % 977 / 7) as u8,
+                2 => (state >> 24) as u8,
+                _ => b"etaoin shrdlu"[(state >> 24) as usize % 13],
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn reset_forgets_match_settings_even_after_a_short_first_flush() {
+    let data = mixed((3 << 18) + 16_384);
+    let (before, body) = data.split_at(3 << 18);
+    let noise = &before[2 << 18..];
+    let encode = |e: &mut Encoder| {
+        let mut wire = Vec::new();
+        push(e, b"x", Flush::Sync, 13, &mut wire);
+        push(e, body, Flush::Finish, 4096, &mut wire);
+        wire
+    };
+    for level in 1..=3 {
+        let mut encoder = Encoder::new(false, level);
+        push(&mut encoder, noise, Flush::Finish, 4096, &mut Vec::new());
+        encoder.reset();
+        assert!(
+            encode(&mut encoder) == encode(&mut Encoder::new(false, level)),
+            "level {level}"
+        );
+    }
+}
+
 #[test]
 fn first_finish_matches_one_shot_even_with_one_byte_output() {
     let input = b"abcabcdabcdef012345".repeat(16000);

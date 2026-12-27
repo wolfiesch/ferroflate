@@ -403,6 +403,8 @@ Short blocks need less setup. The decoder and public API are unchanged from 0.2.
 
 Version 0.2.3 compresses faster at level 6 and decodes short blocks faster. In the benchmark, all 336 compressed outputs are the same, byte for byte, as with 0.2.2. The public API is unchanged.
 
+It also fixes `Encoder::reset` at levels 2 and 3. If the next stream began with a short flush, a match setting left over from the previous stream could change its bytes and make it larger. The output was still valid. The stream now has the same bytes as one from a new encoder.
+
 - **Level 6** checks match lengths and distances with fewer bounds checks.
 - **Short dynamic blocks** get the table for decoding whole matches only when the block is likely to have enough short matches to pay for building it.
 - **Stored blocks** take fewer steps to decode.
@@ -511,7 +513,7 @@ Separate runs used four test variants. `six` reuses a compressor at level 6 and 
 | bytes, level 9 only | 13,418,014 | 3,221,336 | 0 |
 | shapes, level 9 only | 722,888 | 254,103 | 0 |
 
-Version 0.2.3, commit `ead6e8bdc`, which has the library source of the release. These are libFuzzer executions, not distinct inputs. The last platform column is x86-64 with AddressSanitizer. The other two ran without sanitizers. `six` now compares a reused compressor at level 6 with a new one. `same` checks that reusing an encoder, resetting a stream or compressing parts independently gives the same bytes at every level, and that the results decode. It compares `Deflater::matching_blood()` with the output of a released version.
+Version 0.2.3, commit `ead6e8bdc`. The release adds only a later fix in `Encoder::reset`. These runs did not find that bug: after a reset, `same` compresses the same input again, not a different one. These are libFuzzer executions, not distinct inputs. The last platform column is x86-64 with AddressSanitizer. The other two ran without sanitizers. `six` now compares a reused compressor at level 6 with a new one. `same` checks that reusing an encoder, resetting a stream or compressing parts independently gives the same bytes at every level, and that the results decode. It compares `Deflater::matching_blood()` with the output of a released version.
 
 | Target | x86-64 | Apple silicon | AddressSanitizer | Failures |
 |---|---:|---:|---:|---:|

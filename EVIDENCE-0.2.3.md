@@ -2,7 +2,7 @@
 
 The [benchmark](bench/README.md) compares five engines through flate2 on real files and twelve engines on Silesia. See [what changed](EVIDENCE.md#changes-in-023) and [the fuzzing results](EVIDENCE.md#fuzzing).
 
-We timed `ead6e8bdc0b5db57175024ef16b85eab5a30c515`. The release has the same library source and dependency versions. The results are for one thread with data in memory, not for command-line startup or disk throughput.
+We timed `ead6e8bdc0b5db57175024ef16b85eab5a30c515`. The release has the same dependency versions, and its library source differs only by a fix in `Encoder::reset`, which the benchmarks do not call. The results are for one thread with data in memory, not for command-line startup or disk throughput.
 
 The tables come from these runs:
 
