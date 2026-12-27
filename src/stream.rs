@@ -44,6 +44,57 @@ enum Wrapper {
     Gzip(Hasher, u32),
 }
 
+// ZIP writers often construct a new encoder for each member. Move the buffers
+// out of the slot while in use, so nested streams never share mutable state.
+#[cfg(feature = "std")]
+type Buffers = (Deflater, Vec<u8>, Vec<u8>);
+
+#[cfg(feature = "std")]
+struct Cache {
+    enabled: core::cell::Cell<bool>,
+    buffers: core::cell::Cell<Option<Buffers>>,
+}
+
+#[cfg(feature = "std")]
+std::thread_local! {
+    static IDLE: Cache = const { Cache {
+        enabled: core::cell::Cell::new(true),
+        buffers: core::cell::Cell::new(None),
+    } };
+}
+
+#[cfg(all(test, feature = "std"))]
+#[test]
+fn idle_capacity_is_local_bounded_and_releasable() {
+    fn finish(n: usize) {
+        let mut encoder = Encoder::new(false, 0);
+        let mut out = alloc::vec![0; n + 1024];
+        assert!(
+            encoder
+                .compress(&alloc::vec![1; n], &mut out, Flush::Finish)
+                .done
+        );
+    }
+
+    assert!(Encoder::set_cache_enabled(false));
+    finish(4096);
+    assert!(!Encoder::set_cache_enabled(true));
+    assert_eq!(Encoder::new(false, 0).pending.capacity(), 0);
+    finish(4096);
+    std::thread::spawn(|| assert_eq!(Encoder::new(false, 0).pending.capacity(), 0))
+        .join()
+        .unwrap();
+    let held = Encoder::new(false, 0);
+    assert!(held.pending.capacity() >= 4096);
+    assert_eq!(Encoder::new(false, 0).pending.capacity(), 0);
+    finish(4096);
+    Encoder::set_cache_enabled(false);
+    Encoder::set_cache_enabled(true);
+    assert_eq!(Encoder::new(false, 0).pending.capacity(), 0);
+    finish(2 * 1024 * 1024);
+    assert_eq!(Encoder::new(false, 0).pending.capacity(), 0);
+}
+
 /// A streaming encoder. It buffers up to 512 KiB of new input, and encodes longer
 /// slices in place, up to 2 MiB at a time. Each chunk and non-final flush retains
 /// the most recent 32 KiB for matches, except for [`Flush::Full`]. Chunk sizes, and
@@ -52,6 +103,9 @@ enum Wrapper {
 /// A first [`Flush::Finish`] with nonempty output space takes the whole input and
 /// buffers the one-shot result. Drain it with empty input until [`Progress::done`].
 /// To bound buffering, feed smaller pieces with [`Flush::None`] before finishing.
+///
+/// With `std`, dropping a finished encoder can retain up to 2 MiB of buffer
+/// capacity per thread for the next encoder. See `Encoder::set_cache_enabled`.
 pub struct Encoder {
     deflater: Deflater,
     wrapper: Wrapper,
@@ -62,6 +116,36 @@ pub struct Encoder {
     staged: Vec<u8>,
     pending: Vec<u8>,
     sent: usize,
+}
+
+#[cfg(feature = "std")]
+impl Drop for Encoder {
+    fn drop(&mut self) {
+        if self.last != Flush::Finish || self.has_pending_output() || std::thread::panicking() {
+            return;
+        }
+        let bytes = self.deflater.scratch.capacity_bytes()
+            + self.staged.capacity()
+            + self.pending.capacity();
+        if bytes > 2 * 1024 * 1024 {
+            return;
+        }
+        // Retain the planner's dirty range with its window. No history or
+        // adaptive settings belong to the next stream.
+        self.deflater.scratch.prefix = 0;
+        self.deflater.scratch.learned = None;
+        self.staged.clear();
+        self.pending.clear();
+        let _ = IDLE.try_with(|slot| {
+            if slot.enabled.get() {
+                slot.buffers.set(Some((
+                    core::mem::take(&mut self.deflater),
+                    core::mem::take(&mut self.staged),
+                    core::mem::take(&mut self.pending),
+                )));
+            }
+        });
+    }
 }
 
 impl Encoder {
@@ -81,16 +165,39 @@ impl Encoder {
         Self::wrapped(Wrapper::Gzip(Hasher::new(), 0), level)
     }
 
+    /// Enable or disable buffer reuse between encoders on this thread and
+    /// return the previous setting. Enabled by default with `std`. Disabling
+    /// frees any idle buffers immediately. Live encoders are unaffected.
+    /// Buffers can contain earlier input and are not wiped on release.
+    #[cfg(feature = "std")]
+    pub fn set_cache_enabled(enabled: bool) -> bool {
+        IDLE.try_with(|slot| {
+            let previous = slot.enabled.replace(enabled);
+            if !enabled {
+                slot.buffers.set(None);
+            }
+            previous
+        })
+        .unwrap_or(false)
+    }
+
     fn wrapped(wrapper: Wrapper, level: u8) -> Self {
+        #[cfg(feature = "std")]
+        let (deflater, staged, pending) = IDLE
+            .try_with(|slot| slot.buffers.take())
+            .unwrap_or(None)
+            .unwrap_or_default();
+        #[cfg(not(feature = "std"))]
+        let (deflater, staged, pending) = Default::default();
         Self {
-            deflater: Deflater::new(),
+            deflater,
             wrapper,
             level: level.min(10),
             started: false,
             last: Flush::None,
             bits: BitWriter::default(),
-            staged: Vec::new(),
-            pending: Vec::new(),
+            staged,
+            pending,
             sent: 0,
         }
     }

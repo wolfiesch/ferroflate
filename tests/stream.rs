@@ -63,6 +63,34 @@ fn finish_by_byte(e: &mut Encoder, data: &[u8]) -> Vec<u8> {
     wire
 }
 
+#[cfg(feature = "std")]
+#[test]
+fn nested_encoders_and_abandoned_streams_do_not_share_history() {
+    Encoder::set_cache_enabled(false);
+    Encoder::set_cache_enabled(true);
+    let data = b"a long prefix for only the outer stream".repeat(2200);
+    let mut outer = Encoder::new(true, 6);
+    let mut wire = Vec::new();
+    push(&mut outer, &data, Flush::Sync, 7, &mut wire);
+    for level in [9, 1, 6, 10, 0, 3] {
+        let mut abandoned = Encoder::new(false, level);
+        let progress = abandoned.compress(&data, &mut [0; 1], Flush::Finish);
+        assert!(!progress.done);
+        drop(abandoned);
+        let mut inner = Encoder::new(false, level);
+        let bytes = &data[..8193 + usize::from(level)];
+        let mut raw = Vec::new();
+        push(&mut inner, bytes, Flush::Finish, 3, &mut raw);
+        assert_eq!(raw, deflate(bytes, level));
+        drop(inner);
+    }
+    Encoder::set_cache_enabled(false);
+    Encoder::set_cache_enabled(true);
+    push(&mut outer, &data, Flush::Finish, 11, &mut wire);
+    let back = miniz_oxide::inflate::decompress_to_vec_zlib(&wire).unwrap();
+    assert_eq!(back, data.repeat(2));
+}
+
 #[test]
 fn first_finish_matches_one_shot_even_with_one_byte_output() {
     let input = b"abcabcdabcdef012345".repeat(16000);
@@ -214,6 +242,37 @@ fn matches_across_unaligned_and_automatic_boundaries() {
             assert!(back[..n] == random[..n] && back[n..] == tail);
             assert!(wire.len() - before < 1000, "level {level}, n {n}");
         }
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn cached_tables_forget_the_previous_stream_after_a_tiny_flush() {
+    let data = mixed((3 << 18) + 16_384);
+    let (before, body) = data.split_at(3 << 18);
+    for level in 1..=3 {
+        let encode = || {
+            let mut encoder = Encoder::new(false, level);
+            let mut wire = Vec::new();
+            push(&mut encoder, b"x", Flush::Sync, 13, &mut wire);
+            push(&mut encoder, body, Flush::Finish, 4096, &mut wire);
+            wire
+        };
+        Encoder::set_cache_enabled(false);
+        let expected = encode();
+        Encoder::set_cache_enabled(true);
+        // Adapt the hash key on noise, then change wrappers and start the
+        // new stream with a block too short to select a key of its own.
+        let mut prior = Encoder::gzip(level);
+        push(
+            &mut prior,
+            &before[2 << 18..],
+            Flush::Finish,
+            4096,
+            &mut Vec::new(),
+        );
+        drop(prior);
+        assert!(encode() == expected, "level {level}");
     }
 }
 

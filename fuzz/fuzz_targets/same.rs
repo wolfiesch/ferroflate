@@ -26,7 +26,10 @@ fuzz_target!(|input: &[u8]| {
             0 | 1 => Encoder::new(wrap == 1, level),
             _ => Encoder::gzip(level),
         };
+        // Start with a reference independent of earlier fuzz inputs.
+        Encoder::set_cache_enabled(false);
         let mut encoder = new(levels[0]);
+        Encoder::set_cache_enabled(true);
         let mut buf = vec![0; 1 + usize::from(*room) * 13];
         let mut encode = |encoder: &mut Encoder, parts: [(&[u8], Option<u8>, Flush); 2]| {
             let mut wire = Vec::new();
@@ -86,6 +89,11 @@ fuzz_target!(|input: &[u8]| {
             );
             verify(&reused, one);
         }
+        drop(encoder);
+        assert!(
+            wire == encode(&mut new(levels[0]), parts),
+            "cached buffers changed the stream"
+        );
         return;
     }
     if flags & 32 != 0 {

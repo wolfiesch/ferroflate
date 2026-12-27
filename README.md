@@ -107,6 +107,8 @@ To compress many separate inputs, reuse a `Deflater` and an output `Vec<u8>`. Ea
 
 **Compress** with `Encoder::new(zlib, level)` or `Encoder::gzip(level)`. Each call to `compress` takes new input and output slices. Advance them by `Progress::consumed` and `Progress::written`, and pass `Flush::Finish` at the end until `done` is true. `Flush::Sync` lets a reader decode everything so far. `Flush::Full` also lets it start reading from that point.
 
+With `std`, dropping a finished encoder can save one set of buffers for the next encoder on the same thread. The cache is enabled by default and holds at most 2 MiB of idle buffer capacity per thread (up to 32 MiB for 16 workers). Buffers can retain earlier input and are not wiped. Call `Encoder::set_cache_enabled(false)` on each worker to release its idle buffers and disable caching. `no_std` builds have no thread cache.
+
 **Decompress** with `inflate::Inflater::new(zlib)` or `gzip::Decoder::new()`. After each call to `decompress`, advance the slices by the changes in `total_in()` and `total_out()`. The stream is complete only when the call returns `Ok(true)`. With a small output slice, a call may read up to 64 KiB of output ahead, so check `can_read_without_input()` before you wait for more input.
 
 `gzip::Decoder` stops after one member. Call `reset` to read another. To bound output even when the decoder reads ahead, use `LimitedInflater::new(zlib, max_output)` or `LimitedGzipDecoder::new(max_output)`. Call `next_member` on the limited gzip decoder to keep the same cumulative limit and byte counts across members.

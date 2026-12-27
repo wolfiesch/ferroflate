@@ -253,6 +253,20 @@ pub(crate) struct Scratch {
 }
 
 impl Scratch {
+    #[cfg(feature = "std")]
+    fn capacity_bytes(&self) -> usize {
+        fn bytes<T>(v: &Vec<T>) -> usize {
+            v.capacity() * core::mem::size_of::<T>()
+        }
+        bytes(&self.links)
+            + bytes(&self.short_links)
+            + bytes(&self.slab)
+            + bytes(&self.entries)
+            + bytes(&self.table)
+            + bytes(&self.steps)
+            + bytes(&self.window)
+    }
+
     /// Where adapting starts: `first`, or in a later chunk of a stream, where the last one ended.
     pub(crate) fn learned(&self, first: u8) -> u8 {
         self.learned.filter(|_| self.prefix > 0).unwrap_or(first)
