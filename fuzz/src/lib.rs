@@ -1,6 +1,9 @@
 //! Shared by the fuzz targets and the parity check.
 use ferroflate::Deflater;
 
+pub mod rough;
+pub mod wire;
+
 /// Expands a short program into up to `cap` bytes, so a small fuzz input reaches the block
 /// splitting, long matches and window edges that only large data exercises.
 pub fn expand(program: &[u8], cap: usize) -> Vec<u8> {

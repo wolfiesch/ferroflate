@@ -22,17 +22,18 @@ fuzz_target!(|input: &[u8]| {
         let flush =
             [Flush::None, Flush::Partial, Flush::Sync, Flush::Full][usize::from(flags >> 5 & 3)];
         let wrap = (flags >> 4 & 1) | (flags >> 6 & 2);
-        let mut encoder = match wrap {
-            0 | 1 => Encoder::new(wrap == 1, levels[0]),
-            _ => Encoder::gzip(levels[0]),
+        let new = |level| match wrap {
+            0 | 1 => Encoder::new(wrap == 1, level),
+            _ => Encoder::gzip(level),
         };
+        let mut encoder = new(levels[0]);
         let mut buf = vec![0; 1 + usize::from(*room) * 13];
-        let mut encode = |encoder: &mut Encoder| {
+        let mut encode = |encoder: &mut Encoder, parts: [(&[u8], Option<u8>, Flush); 2]| {
             let mut wire = Vec::new();
-            for (mut part, level, mode) in
-                [(one, levels[0], flush), (two, levels[1], Flush::Finish)]
-            {
-                encoder.set_level(level);
+            for (mut part, level, mode) in parts {
+                if let Some(level) = level {
+                    encoder.set_level(level);
+                }
                 loop {
                     let p = encoder.compress(part, &mut buf, mode);
                     part = &part[p.consumed..];
@@ -46,21 +47,45 @@ fuzz_target!(|input: &[u8]| {
             }
             wire
         };
-        let wire = encode(&mut encoder);
-        encoder.reset();
-        assert!(wire == encode(&mut encoder), "reset changed the stream");
-
         let mut decoder = libdeflater::Decompressor::new();
         let mut back = vec![0; data.len()];
-        let n = match wrap {
-            0 => decoder.deflate_decompress(&wire, &mut back),
-            1 => decoder.zlib_decompress(&wire, &mut back),
-            _ => decoder.gzip_decompress(&wire, &mut back),
+        let mut verify = |wire: &[u8], expected: &[u8]| {
+            let back = &mut back[..expected.len()];
+            let n = match wrap {
+                0 => decoder.deflate_decompress(wire, back),
+                1 => decoder.zlib_decompress(wire, back),
+                _ => decoder.gzip_decompress(wire, back),
+            };
+            assert!(
+                n == Ok(expected.len()) && back == expected,
+                "stream decoded wrongly"
+            );
         };
+        let parts = [
+            (one, Some(levels[0]), flush),
+            (two, Some(levels[1]), Flush::Finish),
+        ];
+        let wire = encode(&mut encoder, parts);
+        encoder.reset();
         assert!(
-            n == Ok(data.len()) && back == data,
-            "stream decoded wrongly"
+            wire == encode(&mut encoder, parts),
+            "reset changed the stream"
         );
+        verify(&wire, &data);
+
+        // Start a different stream with a short flush, so it has history before its first
+        // large block. Do not call set_level: that would clear any stale match settings.
+        if one.len() > 1 {
+            let (head, rest) = one.split_at(1 + usize::from(*room) % (one.len() - 1));
+            let next = [(head, None, Flush::Sync), (rest, None, Flush::Finish)];
+            encoder.reset();
+            let reused = encode(&mut encoder, next);
+            assert!(
+                reused == encode(&mut new(levels[1]), next),
+                "previous input changed the stream after reset"
+            );
+            verify(&reused, one);
+        }
         return;
     }
     if flags & 32 != 0 {
