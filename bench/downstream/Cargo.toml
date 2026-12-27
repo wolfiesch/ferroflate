@@ -1,0 +1,24 @@
+[package]
+name = "downstream"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Exactly one engine per build, as in ../apps.
+[features]
+miniz = ["flate2/rust_backend"]
+ferroflate = ["flate2/ferroflate"]
+sirocco = ["flate2/sirocco"]
+zlib-rs = ["flate2/zlib-rs"]
+zlib-ng = ["flate2/zlib-ng"]
+
+[dependencies]
+base64 = "=0.22.1"
+enum-map = "=2.7.3"
+flate2 = "=1.1.11"
+maybenot = "=2.2.2"
+
+[patch.crates-io]
+flate2 = { path = "../flate2" }
+
+[workspace]
