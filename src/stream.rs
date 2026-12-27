@@ -108,6 +108,8 @@ impl Encoder {
         self.bits = BitWriter::default();
         self.staged.clear();
         self.deflater.scratch.prefix = 0;
+        // A short first flush can establish a prefix without learning a new key length.
+        self.deflater.scratch.learned = None;
         self.pending.clear();
         self.sent = 0;
     }

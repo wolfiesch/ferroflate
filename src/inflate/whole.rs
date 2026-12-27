@@ -22,6 +22,31 @@ const fn root(most: usize) -> usize {
     }
 }
 
+/// Whether decoding `input` bytes with these literal and length codes makes up
+/// for the time to build `Steps`. Whole steps save the most time on short
+/// matches, which are hard to predict. The numbers are measured.
+#[inline]
+pub(super) fn pays_off(lit: &[u8], input: usize) -> bool {
+    /// Input that is enough without any short matches.
+    const ENOUGH: usize = 3600;
+    /// How much more a byte of input counts if all codes were short matches.
+    const WEIGHT: usize = 4;
+    const ALL: usize = 1 << 15;
+    if input > ENOUGH {
+        return true;
+    }
+    if input * (1 + WEIGHT) <= ENOUGH {
+        return false;
+    }
+    // A code of `width` bits is about one in `1 << width` of all codes. Width 0
+    // marks unused ones, and only gives the bit that is masked.
+    let widths = lit[257..].iter().take(8);
+    let short: usize = widths.map(|&width| (ALL >> width) & (ALL - 1)).sum();
+    // On short, mostly literal blocks the extra table costs more than the
+    // occasional combined match saves. Require at least one short match in eight.
+    short >= ALL / 8 && input * (ALL + WEIGHT * short) > ENOUGH * ALL
+}
+
 /// Totals from here on are not whole steps. It is a multiple of 64, so shifts
 /// ignore it.
 const SPLIT: u8 = 128;

@@ -1,0 +1,120 @@
+{
+  "sha": "f58e823d6919a69aa6d55c95da794e48fc8f8cd0",
+  "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/trees/f58e823d6919a69aa6d55c95da794e48fc8f8cd0",
+  "tree": [
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a7a363ea2d1c43cf12a89d10a19a59a16b1c91c3",
+      "size": 60,
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/blobs/a7a363ea2d1c43cf12a89d10a19a59a16b1c91c3"
+    },
+    {
+      "path": "Cargo.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "34ab1121b179d46418f32b36f1743ce19dfea5a9",
+      "size": 776,
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/blobs/34ab1121b179d46418f32b36f1743ce19dfea5a9"
+    },
+    {
+      "path": "EVIDENCE-0.1.1.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "603e619c72be4bafb1f9f576fc68626a11965fe6",
+      "size": 19684,
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/blobs/603e619c72be4bafb1f9f576fc68626a11965fe6"
+    },
+    {
+      "path": "EVIDENCE-0.1.2.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7059cf86233b45161d33712cdd53e0b834c364a8",
+      "size": 21294,
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/blobs/7059cf86233b45161d33712cdd53e0b834c364a8"
+    },
+    {
+      "path": "EVIDENCE.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7802ae25b1d6746c14e8e0242f8908b8f66fd436",
+      "size": 33140,
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/blobs/7802ae25b1d6746c14e8e0242f8908b8f66fd436"
+    },
+    {
+      "path": "LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c6a780c4ee0e46f4720e30fd53cecd02ba29644c",
+      "size": 1078,
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/blobs/c6a780c4ee0e46f4720e30fd53cecd02ba29644c"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "65db6395cb404d321c128f841b5a42b013444773",
+      "size": 9702,
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/blobs/65db6395cb404d321c128f841b5a42b013444773"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9ac72e97aed4d552f1de85e3f6ec233f0d335548",
+      "size": 4737,
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/blobs/9ac72e97aed4d552f1de85e3f6ec233f0d335548"
+    },
+    {
+      "path": "bench",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "4c40f2f28ec18f9265631a7325c7038fa3a02e96",
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/trees/4c40f2f28ec18f9265631a7325c7038fa3a02e96"
+    },
+    {
+      "path": "charts",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "5c6bd898e16e3874d7c4e774e2f10cd9b6bed0d3",
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/trees/5c6bd898e16e3874d7c4e774e2f10cd9b6bed0d3"
+    },
+    {
+      "path": "cli",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "d872999651f27bfa4d45d1239d77f2be82052e42",
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/trees/d872999651f27bfa4d45d1239d77f2be82052e42"
+    },
+    {
+      "path": "fuzz",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "498e816d718e2d1983b9c653d0efa59a9e0d5559",
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/trees/498e816d718e2d1983b9c653d0efa59a9e0d5559"
+    },
+    {
+      "path": "parity",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "37504a3214c60969179fd31224a1605c169ab324",
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/trees/37504a3214c60969179fd31224a1605c169ab324"
+    },
+    {
+      "path": "src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "1bf58b74711d77258114041ed5e96503ae11176c",
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/trees/1bf58b74711d77258114041ed5e96503ae11176c"
+    },
+    {
+      "path": "tests",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "be45941f7565dd01e7a4cd19ce7825a5f8ccdb99",
+      "url": "https://api.github.com/repos/wolfiesch/ferroflate/git/trees/be45941f7565dd01e7a4cd19ce7825a5f8ccdb99"
+    }
+  ],
+  "truncated": false
+}

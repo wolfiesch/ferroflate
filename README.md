@@ -4,7 +4,7 @@ Fast DEFLATE, zlib and gzip compression and decompression in safe Rust.
 
 [![crates.io](https://img.shields.io/crates/v/ferroflate.svg)](https://crates.io/crates/ferroflate) [![docs.rs](https://img.shields.io/docsrs/ferroflate)](https://docs.rs/ferroflate) [![License: MIT AND BSD-3-Clause](https://img.shields.io/crates/l/ferroflate.svg)](#license)
 
-- **Fast.** On 84 files, ferroflate decompresses 2.7 to 3.0 times as fast as miniz_oxide, flate2's default engine. At level 6 it compresses 3.5 to 4.2 times as fast and writes 0.1% more bytes in total.
+- **Fast.** On 84 files, ferroflate decompresses 2.8 to 3.0 times as fast as miniz_oxide, flate2's default engine. At level 6 it compresses 3.7 to 4.3 times as fast and writes 0.1% more bytes in total.
 - **Safe.** The library forbids `unsafe` code. Its two dependencies, `simd-adler32` and `crc32fast`, use some for the zlib and gzip checksums.
 - **Portable.** Builds with Rust 1.67 and without `std`. It needs no C compiler and no special CPU features.
 - **Streaming.** Input and output can come in pieces of any size.
@@ -15,20 +15,20 @@ This crate is new, and the API may still change.
 
 ![Speed relative to miniz_oxide on 84 files. Of the four Rust engines shown, ferroflate is fastest on average at decompression and at levels 1, 6 and 9 on both machines.](https://raw.githubusercontent.com/wolfiesch/ferroflate/main/charts/speed.svg)
 
-How many times as fast ferroflate 0.2.2 is as three other Rust engines through [flate2](https://github.com/rust-lang/flate2-rs). Each speed is a geometric mean over 24 packages, 24 ZIP files and 36 PNG images. The percentages compare total output sizes.
+How many times as fast ferroflate 0.2.3 is as three other Rust engines through [flate2](https://github.com/rust-lang/flate2-rs). Each speed is a geometric mean over 24 packages, 24 ZIP files and 36 PNG images. The percentages compare total output sizes.
 
 | | | miniz_oxide (flate2's default) | zlib-rs | sirocco |
 |---|---|---|---|---|
-| AMD Ryzen 9 9950X3D | Decompress | 2.73x | 1.73x | 1.33x |
-|  | Compress, level 1 | 1.95x (10.5% smaller) | 1.23x (23.3% smaller) | 1.47x (0.8% smaller) |
-|  | Compress, level 6 | 4.20x (0.1% larger) | 1.96x (0.4% smaller) | 1.42x (0.3% smaller) |
-|  | Compress, level 9 | 5.51x (1.9% smaller) | 4.29x (1.3% smaller) | 1.28x (2.0% smaller) |
-| Apple M1 | Decompress | 2.97x | 1.87x | 1.23x |
+| AMD Ryzen 9 9950X3D | Decompress | 2.83x | 1.79x | 1.37x |
+|  | Compress, level 1 | 1.93x (10.5% smaller) | 1.23x (23.3% smaller) | 1.47x (0.8% smaller) |
+|  | Compress, level 6 | 4.34x (0.1% larger) | 2.06x (0.4% smaller) | 1.48x (0.3% smaller) |
+|  | Compress, level 9 | 5.49x (1.9% smaller) | 4.19x (1.3% smaller) | 1.28x (2.0% smaller) |
+| Apple M1 | Decompress | 3.04x | 1.91x | 1.26x |
 |  | Compress, level 1 | 1.76x (10.5% smaller) | 1.31x (23.3% smaller) | 1.39x (0.8% smaller) |
-|  | Compress, level 6 | 3.51x (0.1% larger) | 1.91x (0.4% smaller) | 1.28x (0.3% smaller) |
-|  | Compress, level 9 | 4.76x (1.9% smaller) | 3.81x (1.3% smaller) | 1.17x (2.0% smaller) |
+|  | Compress, level 6 | 3.72x (0.1% larger) | 2.03x (0.4% smaller) | 1.36x (0.3% smaller) |
+|  | Compress, level 9 | 4.77x (1.9% smaller) | 3.80x (1.3% smaller) | 1.17x (2.0% smaller) |
 
-At level 9, sirocco compresses 12 of the 36 PNGs and 3 of the 24 ZIP files faster on the Ryzen. On the M1 it wins on 13 PNGs and 5 ZIP files. One spreadsheet lifts ferroflate's ZIP average from 1.16x to 1.23x on the Ryzen and from 1.09x to 1.15x on the M1.
+At level 9, sirocco compresses 13 of the 36 PNGs and 3 of the 24 ZIP files faster on the Ryzen. On the M1 it wins on 13 PNGs and 6 ZIP files. One spreadsheet lifts ferroflate's ZIP average from 1.16x to 1.23x on the Ryzen and from 1.08x to 1.14x on the M1.
 
 ### Compression speed and size
 
@@ -38,18 +38,18 @@ Each point is one engine at one compression level. A ring marks a setting on the
 
 ### All twelve engines
 
-![Speed relative to miniz_oxide on Silesia. On whole files, ferroflate leads at decompression and at compression levels 6 and 9. For 4 KiB pieces, zflate decompresses fastest on the Ryzen and libdeflate on the M1.](https://raw.githubusercontent.com/wolfiesch/ferroflate/main/charts/engines.svg)
+![Speed relative to miniz_oxide on Silesia. On whole files, ferroflate leads at decompression and at compression levels 6 and 9. For 4 KiB pieces, zflate and ferroflate decompress at about the same speed on the Ryzen, and ferroflate is fastest on the M1.](https://raw.githubusercontent.com/wolfiesch/ferroflate/main/charts/engines.svg)
 
 ![Compression speed and space saved by all twelve engines on whole Silesia files. The single fdeflate setting expands the data and appears on a separate row.](https://raw.githubusercontent.com/wolfiesch/ferroflate/main/charts/silesia.svg)
 
 These charts use the 12 Silesia files, so their numbers differ from the ones above. ferroflate, sirocco, zlib-rs, miniz_oxide and zlib-ng run through flate2. The benchmark calls deflate-turbo, zune-inflate, zenflate, zflate, giong-flate, fdeflate and libdeflate directly. zune-inflate's times include allocating a new buffer on each call.
 
-- **Whole files.** Across both machines, ferroflate decompresses 1.13 to 3.68 times as fast as the other eleven engines. Against the ten with levels 6 and 9, it compresses 1.47 to 6.22 times as fast at level 6 and 1.27 to 6.44 times as fast at level 9.
+- **Whole files.** Across both machines, ferroflate decompresses 1.13 to 3.67 times as fast as the other eleven engines. Against the ten with levels 6 and 9, it compresses 1.61 to 6.66 times as fast at level 6 and 1.27 to 6.45 times as fast at level 9.
 - **Level 1.** fdeflate has one fast level designed for PNG data. On Silesia, it runs about 2.5 times as fast as ferroflate but writes 3.5 times as many bytes. The same level can mean a different amount of work in each engine.
 - **Output size.** At level 6, ferroflate writes about 1.6% more bytes than libdeflate, deflate-turbo, zune-inflate, zenflate, zflate and giong-flate. At level 9, it writes the fewest bytes in total.
-- **Short streams.** With a fresh decoder for each 4 KiB piece, ferroflate runs at 0.92 times zflate's speed and 0.98 times sirocco's on the Ryzen, and at 0.98 times libdeflate's on the M1. Differences of about 2% can change with the compiler.
+- **Short streams.** With a fresh decoder for each 4 KiB piece, ferroflate runs at 0.99 times zflate's speed on the Ryzen. For 1 KiB pieces, it runs at 0.98 times libdeflate's speed on the M1. Differences of about 2% can change with the compiler.
 
-See [the full results and limitations](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.2.md). To repeat the measurements, run `python3 bench/bench.py`.
+See [the full results and limitations](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md). To repeat the measurements, run `python3 bench/bench.py`.
 
 ## Use
 
@@ -122,12 +122,13 @@ To compress files from the command line on every core, use [wolf-zip](https://gi
 
 - **Decompression** is fuzzed against C zlib. Both must return the same bytes and agree on whether the input is valid, whether it arrives whole or in pieces.
 - **Compression** is fuzzed at every level. libdeflate and miniz_oxide must both unpack the result to the original data.
-- **Unchanged output** is fuzzed against version 0.2.2. One-shot compression, streaming and parts must write the same bytes.
+- **Determinism** is checked within a build. Reusing an encoder, resetting a stream or compressing parts independently must give the same bytes for the same input, settings and sequence of calls.
+- **Compatibility** means existing decoders can read new streams. The default encoder may choose different bytes across releases. Only `Deflater::matching_blood()` must keep matching Blood byte for byte.
 - **Streaming** is fuzzed by compressing in random steps and decompressing again.
 - **gzip** files with random headers, parts and damage are fuzzed against C zlib in the same way.
 - **The test suite** covers one-byte buffers, input cut off at every point, damaged streams and wrong checksums.
 
-[EVIDENCE.md](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE.md#fuzzing) lists the fuzzing done for each version.
+Compare compressed sizes and speed separately on the same benchmark inputs. [EVIDENCE.md](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE.md#fuzzing) lists the fuzzing done for each version.
 
 To fuzz it yourself, install `cargo-fuzz` and run `cargo +nightly fuzz run decode`, `reuse`, `gzip`, `stream`, `bytes`, `shapes`, `six` or `same`.
 

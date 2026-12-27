@@ -464,26 +464,29 @@ impl Decoder {
                         _ => return Err(Error::Malformed),
                     }
                 }
-                State::StoredHeader => {
-                    let header = need!(self.bits.read(input, 32));
-                    let len = header & 0xffff;
-                    if len ^ 0xffff != header >> 16 {
-                        return Err(Error::Malformed);
-                    }
-                    self.unread(whole, input);
-                    State::Stored(len as usize)
-                }
-                State::Stored(0) | State::EndBlock => self.end_block(),
-                State::Stored(left) => {
+                State::StoredHeader | State::Stored(_) => {
+                    let left = if let State::Stored(left) = self.state {
+                        left
+                    } else {
+                        let header = need!(self.bits.read(input, 32));
+                        let len = header & 0xffff;
+                        if len ^ 0xffff != header >> 16 {
+                            return Err(Error::Malformed);
+                        }
+                        self.unread(whole, input);
+                        len as usize
+                    };
                     let n = left.min(input.len()).min(out.room());
-                    if n == 0 {
-                        return Ok(Stop::Output);
-                    }
                     out.buffer[out.at..out.at + n].copy_from_slice(&input[..n]);
                     *input = &input[n..];
                     out.at += n;
-                    State::Stored(left - n)
+                    if n < left {
+                        self.state = State::Stored(left - n);
+                        return Ok(Stop::Output);
+                    }
+                    self.end_block()
                 }
+                State::EndBlock => self.end_block(),
                 State::DynamicHeader => {
                     let header = need!(self.bits.read(input, 14));
                     self.dynamic
@@ -532,7 +535,11 @@ impl Decoder {
                     if let Some(d) = dynamic.as_mut().filter(|_| !self.fixed) {
                         // Input may come in small pieces. Then go by what this
                         // block had so far, or by the last, as most are alike.
-                        whole = !d.separate || (d.seen + input.len()).max(d.before) >= PLENTY;
+                        whole = !d.separate
+                            || whole::pays_off(
+                                &d.lengths[..d.lit_count],
+                                (d.seen + input.len()).max(d.before),
+                            );
                         if much || whole {
                             d.tables.widen();
                         }
@@ -674,9 +681,6 @@ struct Span<'i, 'o> {
 
 /// Input that makes up for the time to widen the tables.
 const MUCH: usize = 1 << 10;
-
-/// Input that makes up for the time to combine them.
-const PLENTY: usize = 1 << 13;
 
 /// Decode symbols while both buffers have slack. Leave `next` at `Codes`, with
 /// that symbol unread, near the end of either; the caller goes field by field.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 704" width="840" height="704" role="img" aria-labelledby="silesia-title silesia-desc">
 <title id="silesia-title">Compression: 12 engines on Silesia</title>
-<desc id="silesia-desc">AMD Ryzen 9 9950X3D, sirocco 1: 463.9 MB/s, 63.642% saved. AMD Ryzen 9 9950X3D, sirocco 6: 179.2 MB/s, 67.508% saved. AMD Ryzen 9 9950X3D, sirocco 9: 133.3 MB/s, 67.829% saved. AMD Ryzen 9 9950X3D, zlib-rs 1: 443.1 MB/s, 55.588% saved. AMD Ryzen 9 9950X3D, zlib-rs 6: 119.7 MB/s, 67.493% saved. AMD Ryzen 9 9950X3D, zlib-rs 9: 57.2 MB/s, 68.115% saved. AMD Ryzen 9 9950X3D, miniz_oxide 1: 305.8 MB/s, 58.667% saved. AMD Ryzen 9 9950X3D, miniz_oxide 6: 48.2 MB/s, 67.869% saved. AMD Ryzen 9 9950X3D, miniz_oxide 9: 30.0 MB/s, 68.010% saved. AMD Ryzen 9 9950X3D, deflate-turbo 6: 172.1 MB/s, 68.165% saved. AMD Ryzen 9 9950X3D, deflate-turbo 9: 96.9 MB/s, 68.521% saved. AMD Ryzen 9 9950X3D, zune-inflate 1: 369.3 MB/s, 63.127% saved. AMD Ryzen 9 9950X3D, zune-inflate 6: 115.4 MB/s, 68.150% saved. AMD Ryzen 9 9950X3D, zune-inflate 9: 53.9 MB/s, 68.524% saved. AMD Ryzen 9 9950X3D, zenflate 1: 308.7 MB/s, 65.319% saved. AMD Ryzen 9 9950X3D, zenflate 6: 164.4 MB/s, 68.146% saved. AMD Ryzen 9 9950X3D, zenflate 9: 93.6 MB/s, 68.521% saved. AMD Ryzen 9 9950X3D, zflate 1: 342.0 MB/s, 65.319% saved. AMD Ryzen 9 9950X3D, zflate 6: 152.2 MB/s, 68.146% saved. AMD Ryzen 9 9950X3D, zflate 9: 66.4 MB/s, 68.522% saved. AMD Ryzen 9 9950X3D, giong-flate 1: 353.1 MB/s, 62.764% saved. AMD Ryzen 9 9950X3D, giong-flate 6: 123.7 MB/s, 68.128% saved. AMD Ryzen 9 9950X3D, giong-flate 9: 58.0 MB/s, 68.504% saved. AMD Ryzen 9 9950X3D, zlib-ng (C) 1: 432.1 MB/s, 55.588% saved. AMD Ryzen 9 9950X3D, zlib-ng (C) 6: 123.4 MB/s, 67.493% saved. AMD Ryzen 9 9950X3D, zlib-ng (C) 9: 51.0 MB/s, 68.115% saved. AMD Ryzen 9 9950X3D, libdeflate (C) 1: 366.7 MB/s, 65.319% saved. AMD Ryzen 9 9950X3D, libdeflate (C) 6: 183.1 MB/s, 68.146% saved. AMD Ryzen 9 9950X3D, libdeflate (C) 9: 98.1 MB/s, 68.521% saved. AMD Ryzen 9 9950X3D, ferroflate 1: 679.8 MB/s, 64.328% saved (Pareto frontier). AMD Ryzen 9 9950X3D, ferroflate 6: 300.1 MB/s, 67.642% saved (Pareto frontier). AMD Ryzen 9 9950X3D, ferroflate 9: 193.6 MB/s, 68.910% saved (Pareto frontier). AMD Ryzen 9 9950X3D, deflate-turbo 1: 412.1 MB/s, 65.319% saved (Pareto frontier). AMD Ryzen 9 9950X3D, fdeflate (single setting): 1661.2 MB/s, -25.645% saved (Pareto frontier). Apple M1, sirocco 1: 332.5 MB/s, 63.642% saved. Apple M1, sirocco 6: 143.1 MB/s, 67.508% saved. Apple M1, sirocco 9: 104.5 MB/s, 67.829% saved. Apple M1, zlib-rs 1: 285.7 MB/s, 55.588% saved. Apple M1, zlib-rs 6: 87.7 MB/s, 67.493% saved. Apple M1, zlib-rs 9: 44.4 MB/s, 68.115% saved. Apple M1, miniz_oxide 1: 229.2 MB/s, 58.667% saved. Apple M1, miniz_oxide 6: 43.0 MB/s, 67.869% saved. Apple M1, miniz_oxide 9: 27.0 MB/s, 68.010% saved. Apple M1, deflate-turbo 6: 121.2 MB/s, 68.165% saved. Apple M1, deflate-turbo 9: 67.6 MB/s, 68.521% saved. Apple M1, zune-inflate 1: 251.7 MB/s, 63.127% saved. Apple M1, zune-inflate 6: 82.2 MB/s, 68.150% saved. Apple M1, zune-inflate 9: 39.8 MB/s, 68.524% saved. Apple M1, zenflate 1: 225.7 MB/s, 65.319% saved. Apple M1, zenflate 6: 116.1 MB/s, 68.146% saved. Apple M1, zenflate 9: 60.8 MB/s, 68.521% saved. Apple M1, zflate 1: 244.4 MB/s, 65.319% saved. Apple M1, zflate 6: 112.8 MB/s, 68.146% saved. Apple M1, zflate 9: 48.2 MB/s, 68.522% saved. Apple M1, giong-flate 1: 252.4 MB/s, 62.764% saved. Apple M1, giong-flate 6: 91.8 MB/s, 68.128% saved. Apple M1, giong-flate 9: 45.7 MB/s, 68.504% saved. Apple M1, zlib-ng (C) 1: 252.3 MB/s, 55.588% saved. Apple M1, zlib-ng (C) 6: 97.6 MB/s, 67.493% saved. Apple M1, zlib-ng (C) 9: 42.7 MB/s, 68.115% saved. Apple M1, libdeflate (C) 1: 272.8 MB/s, 65.319% saved. Apple M1, libdeflate (C) 6: 131.9 MB/s, 68.146% saved. Apple M1, libdeflate (C) 9: 66.6 MB/s, 68.521% saved. Apple M1, ferroflate 1: 486.2 MB/s, 64.328% saved (Pareto frontier). Apple M1, ferroflate 6: 210.4 MB/s, 67.642% saved (Pareto frontier). Apple M1, ferroflate 9: 133.1 MB/s, 68.910% saved (Pareto frontier). Apple M1, deflate-turbo 1: 293.8 MB/s, 65.319% saved (Pareto frontier). Apple M1, fdeflate (single setting): 1207.5 MB/s, -25.645% saved (Pareto frontier).</desc>
+<desc id="silesia-desc">AMD Ryzen 9 9950X3D, sirocco 1: 462.7 MB/s, 63.642% saved. AMD Ryzen 9 9950X3D, sirocco 6: 178.7 MB/s, 67.508% saved. AMD Ryzen 9 9950X3D, sirocco 9: 133.0 MB/s, 67.829% saved. AMD Ryzen 9 9950X3D, zlib-rs 1: 442.3 MB/s, 55.588% saved. AMD Ryzen 9 9950X3D, zlib-rs 6: 119.4 MB/s, 67.493% saved. AMD Ryzen 9 9950X3D, zlib-rs 9: 57.1 MB/s, 68.115% saved. AMD Ryzen 9 9950X3D, miniz_oxide 1: 304.9 MB/s, 58.667% saved. AMD Ryzen 9 9950X3D, miniz_oxide 6: 48.1 MB/s, 67.869% saved. AMD Ryzen 9 9950X3D, miniz_oxide 9: 30.0 MB/s, 68.010% saved. AMD Ryzen 9 9950X3D, deflate-turbo 6: 171.9 MB/s, 68.165% saved. AMD Ryzen 9 9950X3D, deflate-turbo 9: 96.8 MB/s, 68.521% saved. AMD Ryzen 9 9950X3D, zune-inflate 1: 369.0 MB/s, 63.127% saved. AMD Ryzen 9 9950X3D, zune-inflate 6: 115.2 MB/s, 68.150% saved. AMD Ryzen 9 9950X3D, zune-inflate 9: 53.8 MB/s, 68.524% saved. AMD Ryzen 9 9950X3D, zenflate 1: 307.9 MB/s, 65.319% saved. AMD Ryzen 9 9950X3D, zenflate 6: 163.8 MB/s, 68.146% saved. AMD Ryzen 9 9950X3D, zenflate 9: 93.4 MB/s, 68.521% saved. AMD Ryzen 9 9950X3D, zflate 1: 341.4 MB/s, 65.319% saved. AMD Ryzen 9 9950X3D, zflate 6: 151.8 MB/s, 68.146% saved. AMD Ryzen 9 9950X3D, zflate 9: 66.3 MB/s, 68.522% saved. AMD Ryzen 9 9950X3D, giong-flate 1: 352.5 MB/s, 62.764% saved. AMD Ryzen 9 9950X3D, giong-flate 6: 123.6 MB/s, 68.128% saved. AMD Ryzen 9 9950X3D, giong-flate 9: 57.9 MB/s, 68.504% saved. AMD Ryzen 9 9950X3D, zlib-ng (C) 1: 431.9 MB/s, 55.588% saved. AMD Ryzen 9 9950X3D, zlib-ng (C) 6: 123.3 MB/s, 67.493% saved. AMD Ryzen 9 9950X3D, zlib-ng (C) 9: 50.7 MB/s, 68.115% saved. AMD Ryzen 9 9950X3D, libdeflate (C) 1: 366.2 MB/s, 65.319% saved. AMD Ryzen 9 9950X3D, libdeflate (C) 6: 182.9 MB/s, 68.146% saved. AMD Ryzen 9 9950X3D, libdeflate (C) 9: 98.1 MB/s, 68.521% saved. AMD Ryzen 9 9950X3D, ferroflate 1: 668.1 MB/s, 64.328% saved (Pareto frontier). AMD Ryzen 9 9950X3D, ferroflate 6: 320.2 MB/s, 67.642% saved (Pareto frontier). AMD Ryzen 9 9950X3D, ferroflate 9: 193.3 MB/s, 68.910% saved (Pareto frontier). AMD Ryzen 9 9950X3D, deflate-turbo 1: 411.4 MB/s, 65.319% saved (Pareto frontier). AMD Ryzen 9 9950X3D, fdeflate (single setting): 1657.7 MB/s, -25.645% saved (Pareto frontier). Apple M1, sirocco 1: 331.7 MB/s, 63.642% saved. Apple M1, sirocco 6: 142.5 MB/s, 67.508% saved. Apple M1, sirocco 9: 104.2 MB/s, 67.829% saved. Apple M1, zlib-rs 1: 284.8 MB/s, 55.588% saved. Apple M1, zlib-rs 6: 87.6 MB/s, 67.493% saved. Apple M1, zlib-rs 9: 44.4 MB/s, 68.115% saved. Apple M1, miniz_oxide 1: 229.2 MB/s, 58.667% saved. Apple M1, miniz_oxide 6: 43.0 MB/s, 67.869% saved. Apple M1, miniz_oxide 9: 27.0 MB/s, 68.010% saved. Apple M1, deflate-turbo 6: 121.3 MB/s, 68.165% saved. Apple M1, deflate-turbo 9: 67.4 MB/s, 68.521% saved. Apple M1, zune-inflate 1: 249.5 MB/s, 63.127% saved. Apple M1, zune-inflate 6: 82.1 MB/s, 68.150% saved. Apple M1, zune-inflate 9: 39.7 MB/s, 68.524% saved. Apple M1, zenflate 1: 225.0 MB/s, 65.319% saved. Apple M1, zenflate 6: 115.5 MB/s, 68.146% saved. Apple M1, zenflate 9: 60.7 MB/s, 68.521% saved. Apple M1, zflate 1: 243.6 MB/s, 65.319% saved. Apple M1, zflate 6: 112.5 MB/s, 68.146% saved. Apple M1, zflate 9: 48.1 MB/s, 68.522% saved. Apple M1, giong-flate 1: 252.0 MB/s, 62.764% saved. Apple M1, giong-flate 6: 91.7 MB/s, 68.128% saved. Apple M1, giong-flate 9: 45.7 MB/s, 68.504% saved. Apple M1, zlib-ng (C) 1: 251.3 MB/s, 55.588% saved. Apple M1, zlib-ng (C) 6: 97.3 MB/s, 67.493% saved. Apple M1, zlib-ng (C) 9: 42.7 MB/s, 68.115% saved. Apple M1, libdeflate (C) 1: 272.9 MB/s, 65.319% saved. Apple M1, libdeflate (C) 6: 131.8 MB/s, 68.146% saved. Apple M1, libdeflate (C) 9: 66.6 MB/s, 68.521% saved. Apple M1, ferroflate 1: 483.8 MB/s, 64.328% saved (Pareto frontier). Apple M1, ferroflate 6: 229.5 MB/s, 67.642% saved (Pareto frontier). Apple M1, ferroflate 9: 132.8 MB/s, 68.910% saved (Pareto frontier). Apple M1, deflate-turbo 1: 293.5 MB/s, 65.319% saved (Pareto frontier). Apple M1, fdeflate (single setting): 1198.6 MB/s, -25.645% saved (Pareto frontier).</desc>
 <style>
 text { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328 }
 .title { font-size: 18px; font-weight: 600 }
@@ -65,18 +65,18 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <line x1="291.5" y1="140.0" x2="291.5" y2="308.0" class="grid"/>
 <line x1="341.1" y1="140.0" x2="341.1" y2="308.0" class="grid"/>
 <line x1="390.6" y1="140.0" x2="390.6" y2="308.0" class="grid"/>
-<path d="M223.68 162.82 L255.02 248.08" class="path" style="--c:#c4302b"/>
-<path d="M197.02 235.48 L218.18 257.06" class="path" style="--c:#3478b6"/>
-<path d="M136.56 216.25 L189.33 258.06" class="path" style="--c:#8759ad"/>
-<path d="M90.50 223.31 L124.36 232.83" class="path" style="--c:#657584"/>
-<path d="M174.20 188.96 L215.29 212.92" class="path" style="--c:#11796e"/>
-<path d="M132.30 188.77 L186.70 213.91" class="path" style="--c:#af743a"/>
-<path d="M171.76 188.96 L211.99 214.16" class="path" style="--c:#5475ae"/>
-<path d="M147.19 188.95 L206.50 214.16" class="path" style="--c:#b26680"/>
-<path d="M137.53 190.11 L191.68 215.38" class="path" style="--c:#735b94"/>
-<path d="M128.28 216.25 L191.49 258.06" class="path" style="--c:#168577"/>
-<path d="M175.09 188.96 L219.71 214.16" class="path" style="--c:#476579"/>
-<path d="M223.68 162.82 V248.08 H255.02" class="front"/>
+<path d="M223.60 162.82 L259.68 248.08" class="path" style="--c:#c4302b"/>
+<path d="M196.86 235.48 L217.96 257.06" class="path" style="--c:#3478b6"/>
+<path d="M136.39 216.25 L189.17 258.06" class="path" style="--c:#8759ad"/>
+<path d="M90.31 223.31 L124.16 232.83" class="path" style="--c:#657584"/>
+<path d="M174.15 188.96 L215.20 212.92" class="path" style="--c:#11796e"/>
+<path d="M132.22 188.77 L186.60 213.91" class="path" style="--c:#af743a"/>
+<path d="M171.62 188.96 L211.77 214.16" class="path" style="--c:#5475ae"/>
+<path d="M147.09 188.95 L206.31 214.16" class="path" style="--c:#b26680"/>
+<path d="M137.41 190.11 L191.62 215.38" class="path" style="--c:#735b94"/>
+<path d="M127.96 216.25 L191.43 258.06" class="path" style="--c:#168577"/>
+<path d="M175.11 188.96 L219.63 214.16" class="path" style="--c:#476579"/>
+<path d="M223.60 162.82 V248.08 H259.68" class="front"/>
 <text x="68.0" y="344.0" class="soft small" text-anchor="start">Level 1  ·  space saved</text>
 <line x1="68.0" y1="474.9" x2="400.0" y2="474.9" class="grid"/>
 <text x="60.0" y="478.9" class="soft small" text-anchor="end">54%</text>
@@ -99,48 +99,48 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <line x1="291.5" y1="356.0" x2="291.5" y2="484.0" class="grid"/>
 <line x1="341.1" y1="356.0" x2="341.1" y2="484.0" class="grid"/>
 <line x1="390.6" y1="356.0" x2="390.6" y2="484.0" class="grid"/>
-<path d="M277.71 371.37 V380.43 H313.49" class="front"/>
+<path d="M277.58 371.37 V380.43 H312.25" class="front"/>
 <line x1="68.0" y1="520.0" x2="400.0" y2="520.0" class="grid"/>
 <text x="60.0" y="524.0" class="soft small" text-anchor="end">-25.6%</text>
-<g transform="translate(286.17 386.70)" style="--c:#3478b6" class="dot"><title>sirocco 1: 463.9 MB/s, 63.642% saved</title><circle r="4.5"/></g>
-<g transform="translate(218.18 257.06)" style="--c:#3478b6" class="dot"><title>sirocco 6: 179.2 MB/s, 67.508% saved</title><circle r="4.5"/></g>
-<g transform="translate(197.02 235.48)" style="--c:#3478b6" class="dot"><title>sirocco 9: 133.3 MB/s, 67.829% saved</title><circle r="4.5"/></g>
-<g transform="translate(282.89 460.34)" style="--c:#8759ad" class="dot"><title>zlib-rs 1: 443.1 MB/s, 55.588% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(189.33 258.06)" style="--c:#8759ad" class="dot"><title>zlib-rs 6: 119.7 MB/s, 67.493% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(136.56 216.25)" style="--c:#8759ad" class="dot"><title>zlib-rs 9: 57.2 MB/s, 68.115% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(256.39 432.19)" style="--c:#657584" class="dot"><title>miniz_oxide 1: 305.8 MB/s, 58.667% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(124.36 232.83)" style="--c:#657584" class="dot"><title>miniz_oxide 6: 48.2 MB/s, 67.869% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(90.50 223.31)" style="--c:#657584" class="dot"><title>miniz_oxide 9: 30.0 MB/s, 68.010% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(215.29 212.92)" style="--c:#11796e" class="dot"><title>deflate-turbo 6: 172.1 MB/s, 68.165% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(174.20 188.96)" style="--c:#11796e" class="dot"><title>deflate-turbo 9: 96.9 MB/s, 68.521% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(269.88 391.41)" style="--c:#af743a" class="dot"><title>zune-inflate 1: 369.3 MB/s, 63.127% saved</title><circle r="4.5"/></g>
-<g transform="translate(186.70 213.91)" style="--c:#af743a" class="dot"><title>zune-inflate 6: 115.4 MB/s, 68.150% saved</title><circle r="4.5"/></g>
-<g transform="translate(132.30 188.77)" style="--c:#af743a" class="dot"><title>zune-inflate 9: 53.9 MB/s, 68.524% saved</title><circle r="4.5"/></g>
-<g transform="translate(257.04 371.37)" style="--c:#5475ae" class="dot"><title>zenflate 1: 308.7 MB/s, 65.319% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
-<g transform="translate(211.99 214.16)" style="--c:#5475ae" class="dot"><title>zenflate 6: 164.4 MB/s, 68.146% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
-<g transform="translate(171.76 188.96)" style="--c:#5475ae" class="dot"><title>zenflate 9: 93.6 MB/s, 68.521% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
-<g transform="translate(264.37 371.37)" style="--c:#b26680" class="dot"><title>zflate 1: 342.0 MB/s, 65.319% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(206.50 214.16)" style="--c:#b26680" class="dot"><title>zflate 6: 152.2 MB/s, 68.146% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(147.19 188.95)" style="--c:#b26680" class="dot"><title>zflate 9: 66.4 MB/s, 68.522% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(266.67 394.73)" style="--c:#735b94" class="dot"><title>giong-flate 1: 353.1 MB/s, 62.764% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(191.68 215.38)" style="--c:#735b94" class="dot"><title>giong-flate 6: 123.7 MB/s, 68.128% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(137.53 190.11)" style="--c:#735b94" class="dot"><title>giong-flate 9: 58.0 MB/s, 68.504% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(281.09 460.34)" style="--c:#168577" class="dot"><title>zlib-ng (C) 1: 432.1 MB/s, 55.588% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(191.49 258.06)" style="--c:#168577" class="dot"><title>zlib-ng (C) 6: 123.4 MB/s, 67.493% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(128.28 216.25)" style="--c:#168577" class="dot"><title>zlib-ng (C) 9: 51.0 MB/s, 68.115% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(269.37 371.37)" style="--c:#476579" class="dot"><title>libdeflate (C) 1: 366.7 MB/s, 65.319% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(219.71 214.16)" style="--c:#476579" class="dot"><title>libdeflate (C) 6: 183.1 MB/s, 68.146% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(175.09 188.96)" style="--c:#476579" class="dot"><title>libdeflate (C) 9: 98.1 MB/s, 68.521% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(313.49 380.43)" style="--c:#c4302b" class="dot"><title>ferroflate 1: 679.8 MB/s, 64.328% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
-<text x="325.5" y="396.4" class="label small ferroflate" text-anchor="start">ferroflate 1</text>
-<g transform="translate(255.02 248.08)" style="--c:#c4302b" class="dot"><title>ferroflate 6: 300.1 MB/s, 67.642% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
-<text x="267.0" y="252.1" class="label small ferroflate" text-anchor="start">ferroflate 6</text>
-<g transform="translate(223.68 162.82)" style="--c:#c4302b" class="dot"><title>ferroflate 9: 193.6 MB/s, 68.910% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
-<text x="235.7" y="166.8" class="label small ferroflate" text-anchor="start">ferroflate 9</text>
-<g transform="translate(277.71 371.37)" style="--c:#11796e" class="dot"><title>deflate-turbo 1: 412.1 MB/s, 65.319% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<text x="289.7" y="363.4" class="label small head" text-anchor="start">deflate-turbo 1</text>
-<g transform="translate(377.36 520.00)" style="--c:#95642a" class="dot"><title>fdeflate (single setting): 1661.2 MB/s, -25.645% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><path d="M0 -6 L5 4 -5 4Z"/></g>
-<text x="365.4" y="524.0" class="label small head" text-anchor="end">fdeflate (single setting)</text>
+<g transform="translate(285.98 386.70)" style="--c:#3478b6" class="dot"><title>sirocco 1: 462.7 MB/s, 63.642% saved</title><circle r="4.5"/></g>
+<g transform="translate(217.96 257.06)" style="--c:#3478b6" class="dot"><title>sirocco 6: 178.7 MB/s, 67.508% saved</title><circle r="4.5"/></g>
+<g transform="translate(196.86 235.48)" style="--c:#3478b6" class="dot"><title>sirocco 9: 133.0 MB/s, 67.829% saved</title><circle r="4.5"/></g>
+<g transform="translate(282.77 460.34)" style="--c:#8759ad" class="dot"><title>zlib-rs 1: 442.3 MB/s, 55.588% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(189.17 258.06)" style="--c:#8759ad" class="dot"><title>zlib-rs 6: 119.4 MB/s, 67.493% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(136.39 216.25)" style="--c:#8759ad" class="dot"><title>zlib-rs 9: 57.1 MB/s, 68.115% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(256.16 432.19)" style="--c:#657584" class="dot"><title>miniz_oxide 1: 304.9 MB/s, 58.667% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(124.16 232.83)" style="--c:#657584" class="dot"><title>miniz_oxide 6: 48.1 MB/s, 67.869% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(90.31 223.31)" style="--c:#657584" class="dot"><title>miniz_oxide 9: 30.0 MB/s, 68.010% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(215.20 212.92)" style="--c:#11796e" class="dot"><title>deflate-turbo 6: 171.9 MB/s, 68.165% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(174.15 188.96)" style="--c:#11796e" class="dot"><title>deflate-turbo 9: 96.8 MB/s, 68.521% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(269.80 391.41)" style="--c:#af743a" class="dot"><title>zune-inflate 1: 369.0 MB/s, 63.127% saved</title><circle r="4.5"/></g>
+<g transform="translate(186.60 213.91)" style="--c:#af743a" class="dot"><title>zune-inflate 6: 115.2 MB/s, 68.150% saved</title><circle r="4.5"/></g>
+<g transform="translate(132.22 188.77)" style="--c:#af743a" class="dot"><title>zune-inflate 9: 53.8 MB/s, 68.524% saved</title><circle r="4.5"/></g>
+<g transform="translate(256.87 371.37)" style="--c:#5475ae" class="dot"><title>zenflate 1: 307.9 MB/s, 65.319% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(211.77 214.16)" style="--c:#5475ae" class="dot"><title>zenflate 6: 163.8 MB/s, 68.146% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(171.62 188.96)" style="--c:#5475ae" class="dot"><title>zenflate 9: 93.4 MB/s, 68.521% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(264.26 371.37)" style="--c:#b26680" class="dot"><title>zflate 1: 341.4 MB/s, 65.319% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(206.31 214.16)" style="--c:#b26680" class="dot"><title>zflate 6: 151.8 MB/s, 68.146% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(147.09 188.95)" style="--c:#b26680" class="dot"><title>zflate 9: 66.3 MB/s, 68.522% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(266.55 394.73)" style="--c:#735b94" class="dot"><title>giong-flate 1: 352.5 MB/s, 62.764% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(191.62 215.38)" style="--c:#735b94" class="dot"><title>giong-flate 6: 123.6 MB/s, 68.128% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(137.41 190.11)" style="--c:#735b94" class="dot"><title>giong-flate 9: 57.9 MB/s, 68.504% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(281.07 460.34)" style="--c:#168577" class="dot"><title>zlib-ng (C) 1: 431.9 MB/s, 55.588% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(191.43 258.06)" style="--c:#168577" class="dot"><title>zlib-ng (C) 6: 123.3 MB/s, 67.493% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(127.96 216.25)" style="--c:#168577" class="dot"><title>zlib-ng (C) 9: 50.7 MB/s, 68.115% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(269.27 371.37)" style="--c:#476579" class="dot"><title>libdeflate (C) 1: 366.2 MB/s, 65.319% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(219.63 214.16)" style="--c:#476579" class="dot"><title>libdeflate (C) 6: 182.9 MB/s, 68.146% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(175.11 188.96)" style="--c:#476579" class="dot"><title>libdeflate (C) 9: 98.1 MB/s, 68.521% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(312.25 380.43)" style="--c:#c4302b" class="dot"><title>ferroflate 1: 668.1 MB/s, 64.328% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
+<text x="324.3" y="396.4" class="label small ferroflate" text-anchor="start">ferroflate 1</text>
+<g transform="translate(259.68 248.08)" style="--c:#c4302b" class="dot"><title>ferroflate 6: 320.2 MB/s, 67.642% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
+<text x="271.7" y="252.1" class="label small ferroflate" text-anchor="start">ferroflate 6</text>
+<g transform="translate(223.60 162.82)" style="--c:#c4302b" class="dot"><title>ferroflate 9: 193.3 MB/s, 68.910% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
+<text x="235.6" y="166.8" class="label small ferroflate" text-anchor="start">ferroflate 9</text>
+<g transform="translate(277.58 371.37)" style="--c:#11796e" class="dot"><title>deflate-turbo 1: 411.4 MB/s, 65.319% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<text x="289.6" y="363.4" class="label small head" text-anchor="start">deflate-turbo 1</text>
+<g transform="translate(377.21 520.00)" style="--c:#95642a" class="dot"><title>fdeflate (single setting): 1657.7 MB/s, -25.645% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><path d="M0 -6 L5 4 -5 4Z"/></g>
+<text x="365.2" y="524.0" class="label small head" text-anchor="end">fdeflate (single setting)</text>
 <line x1="68.0" y1="540.0" x2="400.0" y2="540.0" class="axis"/>
 <text x="77.4" y="560.0" class="soft small" text-anchor="middle">25</text>
 <text x="126.9" y="560.0" class="soft small" text-anchor="middle">50</text>
@@ -170,18 +170,18 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <line x1="703.5" y1="140.0" x2="703.5" y2="308.0" class="grid"/>
 <line x1="753.1" y1="140.0" x2="753.1" y2="308.0" class="grid"/>
 <line x1="802.6" y1="140.0" x2="802.6" y2="308.0" class="grid"/>
-<path d="M608.90 162.82 L641.64 248.08" class="path" style="--c:#c4302b"/>
-<path d="M591.59 235.48 L614.08 257.06" class="path" style="--c:#3478b6"/>
-<path d="M530.48 216.25 L579.10 258.06" class="path" style="--c:#8759ad"/>
-<path d="M494.88 223.31 L528.15 232.83" class="path" style="--c:#657584"/>
-<path d="M560.49 188.96 L602.24 212.92" class="path" style="--c:#11796e"/>
-<path d="M522.55 188.77 L574.44 213.91" class="path" style="--c:#af743a"/>
-<path d="M552.96 188.96 L599.14 214.16" class="path" style="--c:#5475ae"/>
-<path d="M536.27 188.95 L597.07 214.16" class="path" style="--c:#b26680"/>
-<path d="M532.57 190.11 L582.34 215.38" class="path" style="--c:#735b94"/>
-<path d="M527.69 216.25 L586.73 258.06" class="path" style="--c:#168577"/>
-<path d="M559.43 188.96 L608.25 214.16" class="path" style="--c:#476579"/>
-<path d="M608.90 162.82 V248.08 H641.64" class="front"/>
+<path d="M608.74 162.82 L647.87 248.08" class="path" style="--c:#c4302b"/>
+<path d="M591.43 235.48 L613.81 257.06" class="path" style="--c:#3478b6"/>
+<path d="M530.36 216.25 L578.98 258.06" class="path" style="--c:#8759ad"/>
+<path d="M494.84 223.31 L528.10 232.83" class="path" style="--c:#657584"/>
+<path d="M560.31 188.96 L602.30 212.92" class="path" style="--c:#11796e"/>
+<path d="M522.50 188.77 L574.36 213.91" class="path" style="--c:#af743a"/>
+<path d="M552.73 188.96 L598.79 214.16" class="path" style="--c:#5475ae"/>
+<path d="M536.19 188.95 L596.92 214.16" class="path" style="--c:#b26680"/>
+<path d="M532.46 190.11 L582.25 215.38" class="path" style="--c:#735b94"/>
+<path d="M527.59 216.25 L586.54 258.06" class="path" style="--c:#168577"/>
+<path d="M559.41 188.96 L608.19 214.16" class="path" style="--c:#476579"/>
+<path d="M608.74 162.82 V248.08 H647.87" class="front"/>
 <text x="480.0" y="344.0" class="soft small" text-anchor="start">Level 1  ·  space saved</text>
 <line x1="480.0" y1="474.9" x2="812.0" y2="474.9" class="grid"/>
 <text x="472.0" y="478.9" class="soft small" text-anchor="end">54%</text>
@@ -204,48 +204,48 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <line x1="703.5" y1="356.0" x2="703.5" y2="484.0" class="grid"/>
 <line x1="753.1" y1="356.0" x2="753.1" y2="484.0" class="grid"/>
 <line x1="802.6" y1="356.0" x2="802.6" y2="484.0" class="grid"/>
-<path d="M665.51 371.37 V380.43 H701.52" class="front"/>
+<path d="M665.44 371.37 V380.43 H701.17" class="front"/>
 <line x1="480.0" y1="520.0" x2="812.0" y2="520.0" class="grid"/>
 <text x="472.0" y="524.0" class="soft small" text-anchor="end">-25.6%</text>
-<g transform="translate(674.37 386.70)" style="--c:#3478b6" class="dot"><title>sirocco 1: 332.5 MB/s, 63.642% saved</title><circle r="4.5"/></g>
-<g transform="translate(614.08 257.06)" style="--c:#3478b6" class="dot"><title>sirocco 6: 143.1 MB/s, 67.508% saved</title><circle r="4.5"/></g>
-<g transform="translate(591.59 235.48)" style="--c:#3478b6" class="dot"><title>sirocco 9: 104.5 MB/s, 67.829% saved</title><circle r="4.5"/></g>
-<g transform="translate(663.53 460.34)" style="--c:#8759ad" class="dot"><title>zlib-rs 1: 285.7 MB/s, 55.588% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(579.10 258.06)" style="--c:#8759ad" class="dot"><title>zlib-rs 6: 87.7 MB/s, 67.493% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(530.48 216.25)" style="--c:#8759ad" class="dot"><title>zlib-rs 9: 44.4 MB/s, 68.115% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(647.78 432.19)" style="--c:#657584" class="dot"><title>miniz_oxide 1: 229.2 MB/s, 58.667% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(528.15 232.83)" style="--c:#657584" class="dot"><title>miniz_oxide 6: 43.0 MB/s, 67.869% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(494.88 223.31)" style="--c:#657584" class="dot"><title>miniz_oxide 9: 27.0 MB/s, 68.010% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(602.24 212.92)" style="--c:#11796e" class="dot"><title>deflate-turbo 6: 121.2 MB/s, 68.165% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(560.49 188.96)" style="--c:#11796e" class="dot"><title>deflate-turbo 9: 67.6 MB/s, 68.521% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<g transform="translate(654.47 391.41)" style="--c:#af743a" class="dot"><title>zune-inflate 1: 251.7 MB/s, 63.127% saved</title><circle r="4.5"/></g>
-<g transform="translate(574.44 213.91)" style="--c:#af743a" class="dot"><title>zune-inflate 6: 82.2 MB/s, 68.150% saved</title><circle r="4.5"/></g>
-<g transform="translate(522.55 188.77)" style="--c:#af743a" class="dot"><title>zune-inflate 9: 39.8 MB/s, 68.524% saved</title><circle r="4.5"/></g>
-<g transform="translate(646.66 371.37)" style="--c:#5475ae" class="dot"><title>zenflate 1: 225.7 MB/s, 65.319% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
-<g transform="translate(599.14 214.16)" style="--c:#5475ae" class="dot"><title>zenflate 6: 116.1 MB/s, 68.146% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
-<g transform="translate(552.96 188.96)" style="--c:#5475ae" class="dot"><title>zenflate 9: 60.8 MB/s, 68.521% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
-<g transform="translate(652.34 371.37)" style="--c:#b26680" class="dot"><title>zflate 1: 244.4 MB/s, 65.319% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(597.07 214.16)" style="--c:#b26680" class="dot"><title>zflate 6: 112.8 MB/s, 68.146% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(536.27 188.95)" style="--c:#b26680" class="dot"><title>zflate 9: 48.2 MB/s, 68.522% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
-<g transform="translate(654.65 394.73)" style="--c:#735b94" class="dot"><title>giong-flate 1: 252.4 MB/s, 62.764% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(582.34 215.38)" style="--c:#735b94" class="dot"><title>giong-flate 6: 91.8 MB/s, 68.128% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(532.57 190.11)" style="--c:#735b94" class="dot"><title>giong-flate 9: 45.7 MB/s, 68.504% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(654.62 460.34)" style="--c:#168577" class="dot"><title>zlib-ng (C) 1: 252.3 MB/s, 55.588% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(586.73 258.06)" style="--c:#168577" class="dot"><title>zlib-ng (C) 6: 97.6 MB/s, 67.493% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(527.69 216.25)" style="--c:#168577" class="dot"><title>zlib-ng (C) 9: 42.7 MB/s, 68.115% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(660.22 371.37)" style="--c:#476579" class="dot"><title>libdeflate (C) 1: 272.8 MB/s, 65.319% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(608.25 214.16)" style="--c:#476579" class="dot"><title>libdeflate (C) 6: 131.9 MB/s, 68.146% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(559.43 188.96)" style="--c:#476579" class="dot"><title>libdeflate (C) 9: 66.6 MB/s, 68.521% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
-<g transform="translate(701.52 380.43)" style="--c:#c4302b" class="dot"><title>ferroflate 1: 486.2 MB/s, 64.328% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
-<text x="713.5" y="396.4" class="label small ferroflate" text-anchor="start">ferroflate 1</text>
-<g transform="translate(641.64 248.08)" style="--c:#c4302b" class="dot"><title>ferroflate 6: 210.4 MB/s, 67.642% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
-<text x="653.6" y="252.1" class="label small ferroflate" text-anchor="start">ferroflate 6</text>
-<g transform="translate(608.90 162.82)" style="--c:#c4302b" class="dot"><title>ferroflate 9: 133.1 MB/s, 68.910% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
-<text x="620.9" y="166.8" class="label small ferroflate" text-anchor="start">ferroflate 9</text>
-<g transform="translate(665.51 371.37)" style="--c:#11796e" class="dot"><title>deflate-turbo 1: 293.8 MB/s, 65.319% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
-<text x="677.5" y="363.4" class="label small head" text-anchor="start">deflate-turbo 1</text>
-<g transform="translate(766.56 520.00)" style="--c:#95642a" class="dot"><title>fdeflate (single setting): 1207.5 MB/s, -25.645% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><path d="M0 -6 L5 4 -5 4Z"/></g>
-<text x="754.6" y="524.0" class="label small head" text-anchor="end">fdeflate (single setting)</text>
+<g transform="translate(674.18 386.70)" style="--c:#3478b6" class="dot"><title>sirocco 1: 331.7 MB/s, 63.642% saved</title><circle r="4.5"/></g>
+<g transform="translate(613.81 257.06)" style="--c:#3478b6" class="dot"><title>sirocco 6: 142.5 MB/s, 67.508% saved</title><circle r="4.5"/></g>
+<g transform="translate(591.43 235.48)" style="--c:#3478b6" class="dot"><title>sirocco 9: 104.2 MB/s, 67.829% saved</title><circle r="4.5"/></g>
+<g transform="translate(663.28 460.34)" style="--c:#8759ad" class="dot"><title>zlib-rs 1: 284.8 MB/s, 55.588% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(578.98 258.06)" style="--c:#8759ad" class="dot"><title>zlib-rs 6: 87.6 MB/s, 67.493% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(530.36 216.25)" style="--c:#8759ad" class="dot"><title>zlib-rs 9: 44.4 MB/s, 68.115% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(647.77 432.19)" style="--c:#657584" class="dot"><title>miniz_oxide 1: 229.2 MB/s, 58.667% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(528.10 232.83)" style="--c:#657584" class="dot"><title>miniz_oxide 6: 43.0 MB/s, 67.869% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(494.84 223.31)" style="--c:#657584" class="dot"><title>miniz_oxide 9: 27.0 MB/s, 68.010% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(602.30 212.92)" style="--c:#11796e" class="dot"><title>deflate-turbo 6: 121.3 MB/s, 68.165% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(560.31 188.96)" style="--c:#11796e" class="dot"><title>deflate-turbo 9: 67.4 MB/s, 68.521% saved</title><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(653.84 391.41)" style="--c:#af743a" class="dot"><title>zune-inflate 1: 249.5 MB/s, 63.127% saved</title><circle r="4.5"/></g>
+<g transform="translate(574.36 213.91)" style="--c:#af743a" class="dot"><title>zune-inflate 6: 82.1 MB/s, 68.150% saved</title><circle r="4.5"/></g>
+<g transform="translate(522.50 188.77)" style="--c:#af743a" class="dot"><title>zune-inflate 9: 39.7 MB/s, 68.524% saved</title><circle r="4.5"/></g>
+<g transform="translate(646.44 371.37)" style="--c:#5475ae" class="dot"><title>zenflate 1: 225.0 MB/s, 65.319% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(598.79 214.16)" style="--c:#5475ae" class="dot"><title>zenflate 6: 115.5 MB/s, 68.146% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(552.73 188.96)" style="--c:#5475ae" class="dot"><title>zenflate 9: 60.7 MB/s, 68.521% saved</title><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(652.13 371.37)" style="--c:#b26680" class="dot"><title>zflate 1: 243.6 MB/s, 65.319% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(596.92 214.16)" style="--c:#b26680" class="dot"><title>zflate 6: 112.5 MB/s, 68.146% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(536.19 188.95)" style="--c:#b26680" class="dot"><title>zflate 9: 48.1 MB/s, 68.522% saved</title><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(654.54 394.73)" style="--c:#735b94" class="dot"><title>giong-flate 1: 252.0 MB/s, 62.764% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(582.25 215.38)" style="--c:#735b94" class="dot"><title>giong-flate 6: 91.7 MB/s, 68.128% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(532.46 190.11)" style="--c:#735b94" class="dot"><title>giong-flate 9: 45.7 MB/s, 68.504% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(654.35 460.34)" style="--c:#168577" class="dot"><title>zlib-ng (C) 1: 251.3 MB/s, 55.588% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(586.54 258.06)" style="--c:#168577" class="dot"><title>zlib-ng (C) 6: 97.3 MB/s, 67.493% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(527.59 216.25)" style="--c:#168577" class="dot"><title>zlib-ng (C) 9: 42.7 MB/s, 68.115% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(660.23 371.37)" style="--c:#476579" class="dot"><title>libdeflate (C) 1: 272.9 MB/s, 65.319% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(608.19 214.16)" style="--c:#476579" class="dot"><title>libdeflate (C) 6: 131.8 MB/s, 68.146% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(559.41 188.96)" style="--c:#476579" class="dot"><title>libdeflate (C) 9: 66.6 MB/s, 68.521% saved</title><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
+<g transform="translate(701.17 380.43)" style="--c:#c4302b" class="dot"><title>ferroflate 1: 483.8 MB/s, 64.328% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
+<text x="713.2" y="396.4" class="label small ferroflate" text-anchor="start">ferroflate 1</text>
+<g transform="translate(647.87 248.08)" style="--c:#c4302b" class="dot"><title>ferroflate 6: 229.5 MB/s, 67.642% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
+<text x="659.9" y="252.1" class="label small ferroflate" text-anchor="start">ferroflate 6</text>
+<g transform="translate(608.74 162.82)" style="--c:#c4302b" class="dot"><title>ferroflate 9: 132.8 MB/s, 68.910% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><circle r="4.5"/></g>
+<text x="620.7" y="166.8" class="label small ferroflate" text-anchor="start">ferroflate 9</text>
+<g transform="translate(665.44 371.37)" style="--c:#11796e" class="dot"><title>deflate-turbo 1: 293.5 MB/s, 65.319% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<text x="677.4" y="363.4" class="label small head" text-anchor="start">deflate-turbo 1</text>
+<g transform="translate(766.03 520.00)" style="--c:#95642a" class="dot"><title>fdeflate (single setting): 1198.6 MB/s, -25.645% saved (Pareto frontier)</title><circle r="7.5" class="ring"/><path d="M0 -6 L5 4 -5 4Z"/></g>
+<text x="754.0" y="524.0" class="label small head" text-anchor="end">fdeflate (single setting)</text>
 <line x1="480.0" y1="540.0" x2="812.0" y2="540.0" class="axis"/>
 <text x="489.4" y="560.0" class="soft small" text-anchor="middle">25</text>
 <text x="538.9" y="560.0" class="soft small" text-anchor="middle">50</text>
@@ -280,5 +280,5 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <text x="572.0" y="656.0" class="small" text-anchor="start">zlib-ng (C)</text>
 <g transform="translate(692.00 652.00)" style="--c:#476579" class="dot"><path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/></g>
 <text x="704.0" y="656.0" class="small" text-anchor="start">libdeflate (C)</text>
-<text x="24.0" y="684.0" class="soft small" text-anchor="start">ferroflate 0.2.2, 1 thread. Lines pair levels 9 and 6. Each row has its own vertical scale.</text>
+<text x="24.0" y="684.0" class="soft small" text-anchor="start">ferroflate 0.2.3, 1 thread. Lines pair levels 9 and 6. Each row has its own vertical scale.</text>
 </svg>
