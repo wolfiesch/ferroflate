@@ -6,7 +6,6 @@
 VERSION is the measured release. Each RUN is a folder in bench/results, one per machine.
 Writes speed.svg, tradeoff.svg, engines.svg and silesia.svg beside this script.
 """
-import base64
 import collections
 import json
 import math
@@ -23,18 +22,29 @@ LEVELS = [1, 6, 9]
 ALL = ENGINES | {e: e for e in ["deflate-turbo", "zune-inflate", "zenflate", "zflate", "giong-flate", "fdeflate"]}
 ALL |= {"zlib-ng": "zlib-ng (C)", "libdeflate": "libdeflate (C)"}
 
-# README images cannot fetch related files. Embed the strip from art/art.py once per card.
-PEAKS = base64.b64encode((Path(__file__).parent.parent / "art/peaks.jpg").read_bytes()).decode("ascii")
+# The highlight belongs to the measured bar, never to an extension of it.
+OIL = """<defs>
+<linearGradient id="oil" x2="0" y2="1">
+<stop stop-color="#050505"/><stop offset=".13" stop-color="#555"/>
+<stop offset=".22" stop-color="#161616"/><stop offset=".53" stop-color="#030303"/>
+<stop offset=".86" stop-color="#222"/><stop offset="1" stop-color="#080808"/>
+</linearGradient>
+<radialGradient id="bead" cx="29%" cy="21%" r="82%">
+<stop stop-color="white"/><stop offset=".12" stop-color="#bbb"/>
+<stop offset=".25" stop-color="#292929"/><stop offset=".59" stop-color="#010101"/>
+<stop offset=".88" stop-color="#232323"/><stop offset="1" stop-color="#050505"/>
+</radialGradient>
+</defs>"""
 STYLE = """
 text { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #222; font-variant-numeric: tabular-nums }
 .title { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; fill: #080808 }
 .head { font-weight: 650 }
 .small { font-size: 12px }
 .soft { fill: #515151 }
-.card { fill: #fff; stroke: #d6d6d6 }
+.card { fill: #fff }
 .grid { stroke: #e6e6e6 }
 .axis { stroke: #888 }
-.bar.ferroflate { fill: #080808 }
+.bar.ferroflate { fill: url(#oil) }
 .sirocco { fill: #737373 }
 .zlib-rs { fill: #aaa }
 .miniz { fill: #ccc }
@@ -80,18 +90,28 @@ def line(x1, y1, x2, y2, kind):
     return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" class="{kind}"/>'
 
 
+def bar(x, y, width, height, kind):
+    ours = kind == "ferroflate"
+    radius = height / 2 if ours else 2
+    rect = f'<rect x="{x}" y="{y}" width="{width:.1f}" height="{height}" rx="{radius}" class="bar {kind}"/>'
+    if not ours or width < 42:
+        return rect
+    # Five tips sit inside the right endpoint, leaving the value label clear.
+    tips = []
+    for i, rise in enumerate((2, 4, 6, 3, 2)):
+        cx = x + width - 10 - i * 6
+        tips.append(f'<path transform="translate({cx:.1f} {y})" d="M-3 1 Q-1 0 0 -{rise} Q1 0 3 1Z" fill="#080808"/>')
+    return rect + "".join(tips)
+
+
 def write(name, height, title, desc, body, extra_style="", header=72):
     path = Path(__file__).with_name(f"{name}.svg")
     size = f'viewBox="0 0 840 {height}" width="840" height="{height}"'
-    # Leave room for the longer explanatory text on the twelve-engine card.
-    strip = 60 if header == 108 else 70
     path.write_text("\n".join([
         f'<svg xmlns="http://www.w3.org/2000/svg" {size} role="img" aria-labelledby="{name}-title {name}-desc">',
         f'<title id="{name}-title">{escape(title)}</title>', f'<desc id="{name}-desc">{escape(desc)}</desc>',
-        f"<style>{STYLE}{extra_style}</style>",
+        OIL, f"<style>{STYLE}{extra_style}</style>",
         f'<rect x="0.5" y="0.5" width="839" height="{height - 1}" class="card"/>',
-        f'<image x="{839 - strip * 3}" y="{header - strip}" width="{strip * 3}" height="{strip}" '
-        f'href="data:image/jpeg;base64,{PEAKS}"/>',
         line(1, header, 839, header, "grid"),
         *body, "</svg>", ""]))
     print(path)
@@ -119,7 +139,7 @@ def speed(runs, note):
                 found.append(f"{name} {times:.2f}x")
                 if x == left[0]:
                     body.append(text(24, y + 11, name, "ferroflate" if engine == "ferroflate" else ""))
-                body.append(f'<rect x="{x}" y="{y}" width="{times * scale:.1f}" height="14" rx="2" class="bar {engine}"/>')
+                body.append(bar(x, y, times * scale, 14, engine))
                 body.append(text(x + times * scale + 6, y + 11, f"{times:.2f}x", "ferroflate" if engine == "ferroflate" else "soft"))
                 y += gap
             desc.append(f"{cpu}, {task}: {', '.join(found)}.")
@@ -149,7 +169,7 @@ SHAPES = {
 PLOT_STYLE = """
 .dot { fill: #666; stroke: #fff; stroke-width: 0.8 }
 .dot.open { fill: #fff; stroke: #555; stroke-width: 1.6 }
-.dot.ferroflate { fill: #000 }
+.dot.ferroflate { fill: url(#bead); stroke: #141414; stroke-width: .6 }
 .path { stroke: #aaa; stroke-width: 1.5; fill: none }
 .path.ferroflate { stroke: #111; stroke-width: 2 }
 .ring, .front { fill: none; stroke: #111; stroke-width: 1.6 }
@@ -319,7 +339,7 @@ def engines(folders, version):
                 if result:
                     times, grew = result
                     label, end = f"{times:.2f}x" + (f", {grew:+.1%}" if level else ""), x + times * scale
-                    body.append(f'<rect x="{x}" y="{y}" width="{times * scale:.1f}" height="13" rx="2" class="bar {kind or "zlib-rs"}"/>')
+                    body.append(bar(x, y, times * scale, 13, kind or "zlib-rs"))
                 else:
                     label, end = f"no level {level}", x + scale
                 said.append(f"{name} {label}")
