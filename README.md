@@ -1,4 +1,4 @@
-# ferroflate
+# ![ferroflate](https://raw.githubusercontent.com/wolfiesch/ferroflate/main/art/ferroflate.png)
 
 Fast DEFLATE, zlib and gzip compression and decompression in safe Rust.
 
