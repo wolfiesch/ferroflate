@@ -187,7 +187,7 @@ To compress files from the command line on every core, use [wolf-zip](https://gi
 - **Rust I/O** is fuzzed with short reads and writes, interruptions and retries. The tests check unused input, flushed output and the final stream.
 - **The test suite** covers one-byte buffers, input cut off at every point, damaged streams and wrong checksums.
 
-Compare compressed sizes and speed separately on the same benchmark inputs. [EVIDENCE.md](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE.md#fuzzing) lists the fuzzing done for each version.
+Compare compressed sizes and speed separately on the same benchmark inputs. See [fuzzing results through 0.2.3](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE.md#fuzzing).
 
 To fuzz it yourself, install `cargo-fuzz` and run `cargo +nightly fuzz run decode`. For a different target, replace `decode` with `limits`, `read`, `write`, `reuse`, `gzip`, `stream`, `large`, `bytes`, `shapes`, `six` or `same`.
 
