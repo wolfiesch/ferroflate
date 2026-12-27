@@ -239,7 +239,7 @@ impl App {
         let mut modified = metadata.modified().ok();
         let mut source = None;
         if self.options.mode == Mode::Decompress {
-            let opened = match Decompressor::new(&input) {
+            let opened = match Decompressor::new(&input, self.options.max_output) {
                 Ok(opened) => opened,
                 Err(fail) => {
                     self.fail(name, fail);
@@ -354,7 +354,7 @@ impl App {
         metadata: Option<&Metadata>,
     ) -> Option<(u64, u64)> {
         if self.options.mode != Mode::Compress {
-            return match Decompressor::new(input) {
+            return match Decompressor::new(input, self.options.max_output) {
                 Ok(source) => self.decompress(name, source, output),
                 Err(fail) => {
                     self.fail(name, fail);
