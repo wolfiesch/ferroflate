@@ -341,6 +341,34 @@ fn reset_during_a_long_first_finish_forgets_it() {
 }
 
 #[test]
+fn level_change_with_pending_output_applies_to_later_input() {
+    let first = mixed(512 * 1024);
+    let tail = vec![b'x'; 128 * 1024];
+    let encode = |change: bool| {
+        let mut encoder = Encoder::new(true, 0);
+        let mut wire = vec![0; 1];
+        let p = encoder.compress(&first, &mut wire, Flush::None);
+        assert_eq!((p.consumed, p.written), (first.len(), 1));
+        assert!(encoder.has_pending_output());
+        if change {
+            encoder.set_level(6);
+        }
+        push(&mut encoder, &[], Flush::None, 4096, &mut wire);
+        let boundary = wire.len();
+        push(&mut encoder, &tail, Flush::Finish, 4096, &mut wire);
+        let back = miniz_oxide::inflate::decompress_to_vec_zlib(&wire).unwrap();
+        assert!(back[..first.len()] == first && back[first.len()..] == tail);
+        (wire, boundary)
+    };
+    let (stored, before) = encode(false);
+    let (changed, after) = encode(true);
+    assert_eq!(before, after);
+    assert!(stored[..before] == changed[..after]);
+    assert!(stored.len() - before >= tail.len());
+    assert!(changed.len() - after < tail.len() / 10);
+}
+
+#[test]
 fn chunked_stream_level_change_and_reset_with_pending_output() {
     let input: Vec<_> = (0..820000u32)
         .map(|i| (i.wrapping_mul(312357953) >> 19) as u8)
