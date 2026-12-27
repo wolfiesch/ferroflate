@@ -1,7 +1,7 @@
 use ferroflate::Deflater;
 
 #[test]
-fn level_6_finds_a_longer_match_after_an_interrupted_period() {
+fn level_6_preserves_the_interrupted_period_baseline() {
     // A single damaged byte cuts the next match one byte short of a full period.
     // An older copy can still supply the entire match.
     const PERIOD: usize = 15;
@@ -31,11 +31,7 @@ fn level_6_finds_a_longer_match_after_an_interrupted_period() {
         assert!(decoded == data, "{mode} level 6 decoded to different bytes");
     }
 
-    // On this binary input both modes used the same search before the extra probe.
+    // Without the optional period search both encoders keep the original size.
     assert_eq!(blood.len(), 3_394);
-    assert!(
-        normal.len() < blood.len(),
-        "default level 6 wrote {} bytes",
-        normal.len()
-    );
+    assert_eq!(normal.len(), 3_394);
 }

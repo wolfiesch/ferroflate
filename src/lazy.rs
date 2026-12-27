@@ -85,7 +85,6 @@ pub(crate) fn deflate(
         linked = ahead;
         let earlier = links.earlier(long_links);
         let search = Search {
-            try_period: level == 6 && !scratch.blood,
             least: least as usize,
             overlap: (key - 2) as usize,
             depth: links_depth(earlier, links.mask, at, stop, base_depth),
@@ -164,7 +163,6 @@ fn extend(data: &[u8], at: usize, earlier: usize, start: usize) -> usize {
 }
 
 struct Search {
-    try_period: bool,
     least: usize,
     overlap: usize,
     depth: usize,
@@ -237,18 +235,6 @@ impl Search {
             }
             if best.len == 8 {
                 best.len = extend(data, at, at - best.dist, 8);
-                // Just after one damaged byte the previous copy ends one byte
-                // short of a period. Try a whole match before the damage.
-                if N > 16_384 && self.try_period && best.len + 1 == best.dist && best.dist <= 128 {
-                    let dist = (MAX_MATCH / best.dist + 1) * best.dist;
-                    if dist <= at && match8(data, at, at - dist) == 8 {
-                        let len = extend(data, at, at - dist, 8);
-                        let candidate = Match { len, dist };
-                        if candidate.beats(best, 0) {
-                            best = candidate;
-                        }
-                    }
-                }
                 // Walk links near the end of the match to find a longer occurrence
                 // that starts here or after skipping up to two initial literals.
                 let mut from = at + best.len - self.overlap;
