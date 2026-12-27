@@ -59,32 +59,36 @@ ferroflate = "0.2"
 ```
 
 ```rust
-use ferroflate::{inflate::Inflater, zlib};
+use ferroflate::{unzlib, zlib};
 
 let original = b"the quick brown fox ".repeat(100);
 let compressed = zlib(&original, 6);
-
-let mut decoder = Inflater::new(true); // expect a zlib header and checksum
-let mut decoded = vec![0; original.len()];
-assert!(decoder.decompress(&compressed, &mut decoded).unwrap());
+let decoded = unzlib(&compressed, 16 * 1024 * 1024).unwrap();
 assert_eq!(decoded, original);
 ```
 
-The zlib format is the one inside PNG and PDF files. For raw DEFLATE, as used inside ZIP files, call `deflate` and `Inflater::new(false)`. For `.gz` files, call `gzip` and `gzip::Decoder`:
+The second argument to `unzlib` is the most output to allow, in bytes. You don't need to know the original size. If it exceeds the limit, you get `DecompressError::OutputLimit`. At exactly the limit the decoder still checks the end of the stream and its checksum.
+
+| Format | Compress | Decode to a `Vec` | Decode into a slice |
+|---|---|---|---|
+| Raw DEFLATE, as in ZIP entries | `deflate` | `undeflate` | `undeflate_into` |
+| zlib, as in PNG and PDF files | `zlib` | `unzlib` | `unzlib_into` |
+| gzip | `gzip` | `gunzip` | `gunzip_into` |
+
+Pass a complete stream. Both gzip functions decode all members under one limit. These decoders reject truncated input and trailing data, including padding. For a stream embedded in a larger input, use the streaming decoders below.
+
+If you already have an output buffer, its length sets the limit. Use only the returned number of bytes. The decoder may also write into the unused part of the slice.
 
 ```rust
-use ferroflate::{gzip, gzip::Decoder};
+use ferroflate::{unzlib_into, zlib};
 
-let original = b"the quick brown fox ".repeat(100);
-let file = gzip(&original, 6);
-
-let mut decoder = Decoder::new();
-let mut decoded = vec![0; original.len()];
-assert!(decoder.decompress(&file, &mut decoded).unwrap());
-assert_eq!(decoded, original);
+let compressed = zlib(b"hello", 6);
+let mut buffer = [0; 1024];
+let len = unzlib_into(&compressed, &mut buffer).unwrap();
+assert_eq!(&buffer[..len], b"hello");
 ```
 
-A gzip file can hold several streams, one after another. The decoder stops after each one: call `reset` and go on with the rest of the input.
+On `DecompressError::OutputLimit` the buffer holds the start of the data. Don't rely on a checksum until decoding succeeds.
 
 To compress many separate inputs, reuse a `Deflater` and an output `Vec<u8>`. Each call appends a complete stream, so clear the `Vec` in between if you want one stream at a time.
 
@@ -105,6 +109,58 @@ To compress many separate inputs, reuse a `Deflater` and an output `Vec<u8>`. Ea
 
 **Decompress** with `inflate::Inflater::new(zlib)` or `gzip::Decoder::new()`. After each call to `decompress`, advance the slices by the changes in `total_in()` and `total_out()`. The stream is complete only when the call returns `Ok(true)`. With a small output slice, a call may read up to 64 KiB of output ahead, so check `can_read_without_input()` before you wait for more input.
 
+`gzip::Decoder` stops after one member. Call `reset` to read another. To bound output even when the decoder reads ahead, use `LimitedInflater::new(zlib, max_output)` or `LimitedGzipDecoder::new(max_output)`. Call `next_member` on the limited gzip decoder to keep the same cumulative limit and byte counts across members.
+
+### Rust I/O
+
+With the default `std` feature, use `Read` and `Write` with files, sockets or in-memory buffers:
+
+```rust
+use ferroflate::{read::GzDecoder, write::GzEncoder};
+use std::io::{self, Write};
+
+fn main() -> io::Result<()> {
+    let mut writer = GzEncoder::new(Vec::new(), 6);
+    writer.write_all(b"hello")?;
+    let compressed = writer.finish()?;
+
+    let mut reader = GzDecoder::with_limit(&compressed[..], 1024);
+    let mut decoded = Vec::new();
+    io::copy(&mut reader, &mut decoded)?;
+    assert_eq!(decoded, b"hello");
+    Ok(())
+}
+```
+
+Use `ZlibDecoder` and `ZlibEncoder` for zlib, or `DeflateDecoder` and `DeflateEncoder` for raw DEFLATE. Call `finish` to write the last block and trailer and recover the writer. Dropping the encoder won't finish it. Flush the underlying writer separately if needed.
+
+Read to EOF to check the trailer. `GzDecoder` reads one member; `MultiGzDecoder` reads them all. All four decoders take an optional output limit in bytes. Use `new` for no limit or `with_limit` for a cap across the whole output, including all gzip members. If there's more, you get the allowed bytes, then an `InvalidData` error containing `DecompressError::OutputLimit`.
+
+For a stream followed by other data, use `bufread` with a `BufRead` source such as a `BufReader` or a byte slice. The single-stream decoders leave the next byte in that source. With `read` instead, call `into_parts` and use the returned buffered bytes before reading from the underlying reader.
+
+To reuse an encoder, call `reset` with the next sink. It finishes the current stream and returns the old sink. Each stream starts with an empty history at the same compression level. If finishing fails, the encoder keeps the old sink. Retry with `writer.reset(error.sink)` to use the same replacement.
+
+```rust
+use ferroflate::{bufread::GzDecoder, write::GzEncoder};
+use std::io::{self, Read, Write};
+
+fn main() -> io::Result<()> {
+    let mut writer = GzEncoder::new(Vec::new(), 6);
+    writer.write_all(b"first")?;
+    let mut file = writer.reset(Vec::new())?;
+    writer.write_all(b"second")?;
+    file.extend(writer.finish()?);
+
+    let mut source = file.as_slice();
+    let mut text = String::new();
+    GzDecoder::with_limit(&mut source, 5).read_to_string(&mut text)?;
+    assert_eq!(text, "first");
+    GzDecoder::new(&mut source).read_to_string(&mut text)?;
+    assert_eq!(text, "firstsecond");
+    Ok(())
+}
+```
+
 ### Several threads
 
 To compress files from the command line on every core, use [wolf-zip](https://github.com/wolfiesch/ferroflate/tree/main/cli), which takes gzip's options.
@@ -113,9 +169,11 @@ To compress files from the command line on every core, use [wolf-zip](https://gi
 
 ### Limits
 
-- One-shot compression needs the whole input in memory. The streaming encoder buffers up to 512 KiB of input. If you pass everything in one first `Finish` call, it may buffer the whole result.
+- On Linux with glibc, the first compression of more than 1 KiB raises a glibc limit for the whole process: it then keeps up to about 3 MiB of freed memory per heap instead of returning it to the system, so that new encoders start faster. To prevent this, set `M_TRIM_THRESHOLD` yourself, with `mallopt` or `GLIBC_TUNABLES`.
+- One-shot compression needs the whole input in memory. The streaming encoder buffers up to 512 KiB of input. If your first call uses `Flush::Finish`, it takes up to 2 MiB of input at a time and may buffer both that and its output. Longer input can give different bytes than one-shot compression.
 - Preset dictionaries are not supported. A zlib stream that needs one gives `Error::NeedDict` with its ID.
-- For untrusted input, limit the total output yourself. An output slice limits only one call.
+- For untrusted input, use the one-shot functions, the limited streaming decoders or `with_limit` on the `read` and `bufread` adapters. Stopping after a fixed number of bytes with `Read::take` alone won't tell you if there's more output or a bad trailer.
+- `undeflate`, `unzlib` and `gunzip` return `DecompressError::AllocationFailed` if they can't reserve space for the output `Vec`. For large files, especially on 32-bit systems, use a limited streaming decoder with a reusable buffer.
 - Some old files state a smaller zlib window than they use. `Inflater::new_compatible` accepts them.
 
 ## Testing
@@ -124,13 +182,15 @@ To compress files from the command line on every core, use [wolf-zip](https://gi
 - **Compression** is fuzzed at every level. libdeflate and miniz_oxide must both unpack the result to the original data.
 - **Determinism** is checked within a build. Reusing an encoder, resetting a stream or compressing parts independently must give the same bytes for the same input, settings and sequence of calls.
 - **Compatibility** means existing decoders can read new streams. The default encoder may choose different bytes across releases. Only `Deflater::matching_blood()` must keep matching Blood byte for byte.
-- **Streaming** is fuzzed by compressing in random steps and decompressing again.
+- **Streaming** is fuzzed by compressing in random steps and decompressing again. The `large` target starts with `Flush::Finish` on inputs around and above 2 MiB, varies output space and resets encoders with pending output.
 - **gzip** files with random headers, parts and damage are fuzzed against C zlib in the same way.
+- **Output limits** are checked against C zlib, including limits reached between gzip members or exactly at a checksum.
+- **Rust I/O** is fuzzed with short reads and writes, interruptions and retries. The tests check unused input, flushed output and the final stream.
 - **The test suite** covers one-byte buffers, input cut off at every point, damaged streams and wrong checksums.
 
 Compare compressed sizes and speed separately on the same benchmark inputs. [EVIDENCE.md](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE.md#fuzzing) lists the fuzzing done for each version.
 
-To fuzz it yourself, install `cargo-fuzz` and run `cargo +nightly fuzz run decode`, `reuse`, `gzip`, `stream`, `bytes`, `shapes`, `six` or `same`.
+To fuzz it yourself, install `cargo-fuzz` and run `cargo +nightly fuzz run decode`. For a different target, replace `decode` with `limits`, `read`, `write`, `reuse`, `gzip`, `stream`, `large`, `bytes`, `shapes`, `six` or `same`.
 
 ## Where it comes from
 

@@ -755,6 +755,73 @@ fn matches_reach_exactly_the_advertised_window() {
 }
 
 #[test]
+fn repeated_code_lengths_span_both_alphabets_and_stay_within_them() {
+    const ORDER: [usize; 14] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3];
+    let mut pre = [0; 19];
+    (pre[0], pre[3], pre[16], pre[17], pre[18]) = (2, 2, 2, 3, 3);
+    let codes = canonical(&pre);
+    let block = |lengths: &[(usize, u32)]| {
+        let mut bits = Stream::default();
+        bits.put(5, 3);
+        bits.put(1, 5); // 258 literals and lengths
+        bits.put(7, 5); // 8 distances
+        bits.put(10, 4);
+        for symbol in ORDER {
+            bits.put(pre[symbol].into(), 3);
+        }
+        for &(symbol, extra) in lengths {
+            bits.code(codes[symbol], pre[symbol].into());
+            bits.put(
+                extra,
+                [2, 3, 7].get(symbol.wrapping_sub(16)).map_or(0, |&n| n),
+            );
+        }
+        bits
+    };
+    // Width 3 for a to f, 256, 257 and all distances. The last run but one
+    // starts with 257 and goes on with the distances.
+    let lengths = [
+        (18, 97 - 11),
+        (3, 0),
+        (16, 5 - 3),
+        (18, 138 - 11),
+        (17, 10 - 3),
+        (0, 0),
+        (16, 4 - 3), // a zero can be repeated like this too
+        (3, 0),
+        (16, 6 - 3),
+        (16, 0),
+    ];
+    let mut bits = block(&lengths);
+    // a, f, 3 bytes from 2 back, end of block
+    for code in [0, 5, 7, 1, 6] {
+        bits.code(code, 3);
+    }
+    assert_eq!(decompress_to_vec(&bits.data).unwrap(), b"afafa");
+    stream(&bits.data, b"afafa", false, &[(1, 1), (3, 9), (99, 99)]);
+
+    let mut first = lengths;
+    first[0] = (16, 0);
+    let mut long = lengths;
+    long[9] = (16, 1);
+    let mut zeros = lengths;
+    zeros[8] = (18, 0);
+    for lengths in [first, long, zeros] {
+        let mut data = block(&lengths).data;
+        data.extend([0; 20]);
+        for read in [1, data.len()] {
+            let mut decoder = Inflater::new(false);
+            let results = data
+                .chunks(read)
+                .map(|part| decoder.decompress(part, &mut [0; 9]));
+            let error = results.into_iter().find(|result| *result != Ok(false));
+            assert_eq!(error, Some(Err(Error::Malformed)));
+            assert_eq!(decoder.total_out(), 0);
+        }
+    }
+}
+
+#[test]
 fn malformed_blocks_trees_and_distances_are_rejected() {
     let mut decoder = Inflater::new(false);
     let mut output = [0; 100];

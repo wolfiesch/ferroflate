@@ -56,7 +56,8 @@ enum State {
 }
 
 /// Decodes one gzip member. A file can hold several, one after another: [`reset`](Self::reset) and
-/// go on with the input that is left.
+/// go on with the input that is left. To bound the output of untrusted input, see
+/// [`LimitedGzipDecoder`](crate::LimitedGzipDecoder).
 #[derive(Debug)]
 pub struct Decoder {
     state: State,
@@ -68,7 +69,7 @@ pub struct Decoder {
     named: bool,
     /// Of the header, then of the output.
     crc: Hasher,
-    body: Inflater,
+    pub(crate) body: Inflater,
     /// Bytes read outside the body.
     around: u64,
 }
@@ -125,6 +126,11 @@ impl Decoder {
             State::Done => true,
             _ => false,
         }
+    }
+
+    /// Whether the member has been read to its end, without errors.
+    pub(crate) fn ended(&self) -> bool {
+        matches!(self.state, State::Done)
     }
 
     /// The original file name, once the header has been read. It is whatever the file says: it can

@@ -1,6 +1,11 @@
 //! Streaming encoder interoperability and progress under backpressure.
-use ferroflate::{deflate, zlib, Encoder, Flush, Progress};
-use flate2::{Decompress, FlushDecompress, Status};
+use std::io::Read;
+
+use ferroflate::{deflate, gzip, zlib, Encoder, Flush, Progress};
+use flate2::{read::GzDecoder, Decompress, FlushDecompress, Status};
+
+/// Most input a first `Finish` accepts before its output is delivered.
+const CAP: usize = 2 * 1024 * 1024;
 
 fn push(e: &mut Encoder, mut data: &[u8], mode: Flush, width: usize, wire: &mut Vec<u8>) {
     let mut buf = vec![0; width];
@@ -26,7 +31,7 @@ fn push(e: &mut Encoder, mut data: &[u8], mode: Flush, width: usize, wire: &mut 
     );
 }
 
-/// Zeros, a slow ramp, noise and text, 256 KiB of each in turn.
+/// Runs, text-like repeats and noise, so key settings change between chunks.
 fn mixed(len: usize) -> Vec<u8> {
     let mut state = 7u32;
     (0..len)
@@ -42,25 +47,27 @@ fn mixed(len: usize) -> Vec<u8> {
         .collect()
 }
 
-#[test]
-fn reset_forgets_match_settings_even_after_a_short_first_flush() {
-    let data = mixed((3 << 18) + 16_384);
-    let (before, body) = data.split_at(3 << 18);
-    let noise = &before[2 << 18..];
-    let encode = |e: &mut Encoder| {
-        let mut wire = Vec::new();
-        push(e, b"x", Flush::Sync, 13, &mut wire);
-        push(e, body, Flush::Finish, 4096, &mut wire);
-        wire
-    };
-    for level in 1..=3 {
-        let mut encoder = Encoder::new(false, level);
-        push(&mut encoder, noise, Flush::Finish, 4096, &mut Vec::new());
-        encoder.reset();
-        assert!(
-            encode(&mut encoder) == encode(&mut Encoder::new(false, level)),
-            "level {level}"
-        );
+/// Encodes with a first `Finish` and one byte of output room per call, so every call shows
+/// how much input was accepted and how much output was still waiting.
+fn finish_by_byte(e: &mut Encoder, mut data: &[u8]) -> Vec<u8> {
+    let mut wire = Vec::new();
+    let mut accepted_at = 0;
+    loop {
+        let waiting = e.has_pending_output();
+        let mut byte = [0];
+        let p = e.compress(data, &mut byte, Flush::Finish);
+        let expected = if waiting { 0 } else { data.len().min(CAP) };
+        assert_eq!((p.consumed, p.written), (expected, 1));
+        if !waiting {
+            accepted_at = wire.len();
+        }
+        data = &data[p.consumed..];
+        wire.push(byte[0]);
+        assert!(wire.len() - accepted_at <= CAP + CAP / 1000 + 64);
+        if p.done {
+            assert!(data.is_empty());
+            return wire;
+        }
     }
 }
 
@@ -220,19 +227,7 @@ fn matches_across_unaligned_and_automatic_boundaries() {
 
 #[test]
 fn long_slices_continue_earlier_input_and_each_other() {
-    // Runs, text-like repeats and noise, so key settings change between chunks.
-    let mut state = 7u32;
-    let input: Vec<u8> = (0..5_600_000usize)
-        .map(|i| {
-            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
-            match i >> 18 & 3 {
-                0 => 7,
-                1 => (i % 977 / 7) as u8,
-                2 => (state >> 24) as u8,
-                _ => b"etaoin shrdlu"[(state >> 24) as usize % 13],
-            }
-        })
-        .collect();
+    let input = mixed(5_600_000);
     for level in 0..=10 {
         // The output buffer holds everything, or fills up between chunks.
         for width in [6_000_000, 40_000] {
@@ -256,6 +251,107 @@ fn long_slices_continue_earlier_input_and_each_other() {
             let back = miniz_oxide::inflate::decompress_to_vec_zlib(&wire).unwrap();
             assert!(back == input, "level {level}, width {width}");
         }
+    }
+}
+
+#[test]
+fn long_first_finish_is_chunked_the_same_way_for_any_output_width() {
+    let input = mixed(2 * CAP + 300_000);
+    let mut encoders = [
+        Encoder::new(false, 0),
+        Encoder::new(true, 0),
+        Encoder::gzip(0),
+    ];
+    let mut check = |wrap: usize, level: u8, n: usize| {
+        let name = format!("wrap={wrap} level={level} n={n}");
+        let input = &input[..n];
+        let encoder = &mut encoders[wrap];
+        encoder.set_level(level);
+        encoder.reset();
+        let wire = finish_by_byte(encoder, input);
+        for width in [40_000, 2 * n] {
+            encoder.reset();
+            let mut other = Vec::new();
+            push(encoder, input, Flush::Finish, width, &mut other);
+            assert!(wire == other, "{name} width={width}");
+        }
+        if n <= CAP {
+            let one_shot = [deflate, zlib, gzip][wrap](input, level);
+            assert!(wire == one_shot, "{name} differs from one-shot");
+        }
+        let mut back = Vec::new();
+        if wrap == 2 {
+            GzDecoder::new(&wire[..]).read_to_end(&mut back).unwrap();
+        } else {
+            back.reserve(n + 1);
+            let mut decoder = Decompress::new(wrap == 1);
+            let status = decoder.decompress_vec(&wire, &mut back, FlushDecompress::Finish);
+            assert_eq!(status.unwrap(), Status::StreamEnd, "{name}");
+            assert_eq!(decoder.total_in(), wire.len() as u64, "{name}");
+        }
+        assert!(back == input, "{name} decoded wrongly");
+    };
+    for wrap in 0..3 {
+        for n in [CAP - 1, CAP, CAP + 1, 2 * CAP, 2 * CAP + 1] {
+            check(wrap, 1, n);
+        }
+    }
+    for (i, level) in [0, 2, 3, 6, 8, 9, 10].into_iter().enumerate() {
+        check(i % 3, level, input.len());
+    }
+}
+
+#[test]
+fn reset_forgets_match_settings_even_after_a_short_first_flush() {
+    let data = mixed((3 << 18) + 16_384);
+    let (before, body) = data.split_at(3 << 18);
+    let noise = &before[2 << 18..];
+    let encode = |e: &mut Encoder| {
+        let mut wire = Vec::new();
+        push(e, b"x", Flush::Sync, 13, &mut wire);
+        push(e, body, Flush::Finish, 4096, &mut wire);
+        wire
+    };
+    for level in 1..=3 {
+        let mut encoder = Encoder::new(false, level);
+        push(&mut encoder, noise, Flush::Finish, 4096, &mut Vec::new());
+        encoder.reset();
+        assert!(
+            encode(&mut encoder) == encode(&mut Encoder::new(false, level)),
+            "level {level}"
+        );
+    }
+}
+
+#[test]
+fn reset_during_a_long_first_finish_forgets_it() {
+    let input = mixed(CAP + 1_200_000);
+    for level in [0, 1, 3, 6, 9] {
+        let mut encoder = Encoder::new(true, level);
+        // Stop with the second chunk accepted and its output waiting.
+        let mut at = 0;
+        while at <= CAP {
+            at += encoder
+                .compress(&input[at..], &mut [0; 4093], Flush::Finish)
+                .consumed;
+        }
+        assert!(encoder.has_pending_output());
+        encoder.reset();
+        // Later input of an ordinary stream is still buffered in chunks of 512 KiB.
+        let mut fresh = Encoder::new(true, level);
+        let (mut wire, mut expected) = (Vec::new(), Vec::new());
+        for (bytes, mode) in [
+            (&input[..100], Flush::None),
+            (&input[100..1_200_000], Flush::Finish),
+        ] {
+            push(&mut encoder, bytes, mode, 4093, &mut wire);
+            push(&mut fresh, bytes, mode, 4093, &mut expected);
+        }
+        assert!(wire == expected, "level {level}");
+        encoder.reset();
+        wire.clear();
+        push(&mut encoder, &input[..5000], Flush::Finish, 7, &mut wire);
+        assert!(wire == zlib(&input[..5000], level), "level {level}");
     }
 }
 

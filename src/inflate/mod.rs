@@ -14,7 +14,7 @@ use core::fmt;
 use history::{
     copy_exactly, copy_roomy, History, Run, DIRECT, LONGEST, REACH, ROOM, SLACK, WINDOW,
 };
-use huffman::{Bits, Tables, CL_ORDER, END, FIXED, LITERAL, SPECIAL};
+use huffman::{collect, Bits, Tables, Widths, CL_ORDER, END, FIXED, LITERAL, SPECIAL, WIDTHS};
 use whole::Steps;
 
 /// A stream error. Reset the decoder before starting another stream.
@@ -91,9 +91,13 @@ struct Dynamic {
     /// these. Fixed blocks count toward the dynamic block before them.
     seen: usize,
     before: usize,
-    lengths: [u8; 288 + 32],
+    lengths: [u8; WIDTHS],
+    /// The symbols that `lengths` gives a width, as from `collect`.
+    used: [u16; WIDTHS],
+    read: Widths,
     lit_count: usize,
     total: usize,
+    /// How many precode lengths have been read.
     index: usize,
 }
 
@@ -108,7 +112,9 @@ impl Dynamic {
             separate: false,
             seen: 0,
             before: 0,
-            lengths: [0; 320],
+            lengths: [0; WIDTHS],
+            used: [0; WIDTHS],
+            read: Widths::START,
             lit_count: 0,
             total: 0,
             index: 0,
@@ -127,26 +133,50 @@ impl Dynamic {
         Ok(State::Precode((header >> 10) + 4))
     }
 
-    #[inline(always)]
-    fn append(&mut self, symbol: usize, extra: usize) -> Result<(), Error> {
-        let (width, count) = match symbol {
-            0..=15 => {
-                self.lengths[self.index] = symbol as u8;
-                self.index += 1;
-                return Ok(());
+    /// All precode lengths have been read.
+    fn precode(&mut self) -> Result<State, Error> {
+        let used = collect(&self.lengths[..19], &mut self.used);
+        self.tables.precode(&self.used[..used])?;
+        self.lengths.fill(0);
+        self.read = Widths::START;
+        Ok(State::Lengths)
+    }
+
+    /// Read the code lengths and build the tables, once all input for that is
+    /// there. Apart from the main function, which small pieces of input enter
+    /// often.
+    #[inline(never)]
+    fn lengths(
+        &mut self,
+        kept: &mut Bits,
+        input: &mut &[u8],
+        window: usize,
+    ) -> Result<Option<State>, Error> {
+        // Locals stay in registers.
+        let (mut bits, mut rest, mut read) = (*kept, *input, self.read);
+        let total = self.total;
+        // Four symbols of at most 7 bits, plus 7 extra, fit one refill.
+        while rest.len() >= 8 && read.index < total {
+            bits.fill(&mut rest);
+            for _ in 0..4 {
+                if read.index == total {
+                    break;
+                }
+                let entry = self.tables.dist.root::<false>(bits.word);
+                let value = bits.value(entry);
+                read.append(value, total, &mut self.lengths, &mut self.used)?;
             }
-            16 if self.index == 0 => return Err(Error::Malformed),
-            16 => (self.lengths[self.index - 1], 3 + extra),
-            17 => (0, 3 + extra),
-            _ => (0, 11 + extra),
-        };
-        let end = self.index + count;
-        if end > self.total {
-            return Err(Error::Malformed);
         }
-        self.lengths[self.index..end].fill(width);
-        self.index = end;
-        Ok(())
+        (*kept, *input, self.read) = (bits, rest, read);
+        while self.read.index < total {
+            let Some(entry) = kept.entry(input, &self.tables.dist) else {
+                return Ok(None);
+            };
+            let value = kept.value(entry);
+            self.read
+                .append(value, total, &mut self.lengths, &mut self.used)?;
+        }
+        self.finish(window).map(Some)
     }
 
     /// The fixed codes for a window smaller than `FIXED` allows.
@@ -155,8 +185,9 @@ impl Dynamic {
         self.lengths[144..256].fill(9);
         self.lengths[256..280].fill(7);
         self.lengths[280..288].fill(8);
-        self.lengths[288..].fill(5);
-        (self.lit_count, self.total) = (288, 320);
+        self.lengths[288..320].fill(5);
+        self.lit_count = 288;
+        self.read.used = collect(&self.lengths[..320], &mut self.used);
         self.finish(window)
     }
 
@@ -164,15 +195,16 @@ impl Dynamic {
         if self.lengths[256] == 0 {
             return Err(Error::Malformed);
         }
-        let (lit, dist) = self.lengths[..self.total].split_at(self.lit_count);
-        self.tables.codes(lit, dist, window)?;
+        let used = &self.used[..self.read.used];
+        self.tables.codes(used, self.lit_count, window)?;
         self.separate = true;
         self.before = core::mem::take(&mut self.seen);
         Ok(State::Codes)
     }
 }
 
-/// A single RFC 1951 raw DEFLATE or RFC 1950 zlib stream.
+/// A single RFC 1951 raw DEFLATE or RFC 1950 zlib stream. To bound the output of untrusted input,
+/// see [`LimitedInflater`](crate::LimitedInflater).
 pub struct Inflater {
     // Apart from the history, so that a call can borrow both at once.
     decoder: Decoder,
@@ -182,6 +214,9 @@ pub struct Inflater {
     pending: usize,
     total_in: u64,
     total_out: u64,
+    /// The most bytes to decode in total, pending ones included. It outlasts
+    /// `reset`, and must not be below `total_out`.
+    pub(crate) limit: u64,
 }
 
 struct Decoder {
@@ -228,6 +263,7 @@ impl Inflater {
             pending: 0,
             total_in: 0,
             total_out: 0,
+            limit: u64::MAX,
         }
     }
 
@@ -277,6 +313,17 @@ impl Inflater {
             )
     }
 
+    /// Whether all bytes that `limit` allows are written and the stream goes on
+    /// to code more. No call changes that, as there is never room again.
+    pub(crate) fn over_limit(&self) -> bool {
+        self.total_out == self.limit
+            && self.pending == 0
+            && matches!(
+                self.decoder.state,
+                State::Literal(_) | State::Copy { .. } | State::Stored(_)
+            )
+    }
+
     /// Return true only after the final block and any zlib trailer. Advance
     /// the two caller slices by the changes in total_in and total_out, even
     /// on error. More input or output space may be needed after Ok(false).
@@ -297,14 +344,18 @@ impl Inflater {
         if self.pending > 0 {
             return Ok(false);
         }
+        // Nothing is pending, so this is all that may still be decoded.
+        let left = usize::try_from(self.limit - self.total_out).unwrap_or(usize::MAX);
+        let room = output.len().min(left);
+        let output = &mut output[..room];
         let mut rest = input;
         let stop = if self.history.past().is_empty() {
             self.direct(&mut rest, output, 0)
         } else if output.len() < DIRECT {
-            self.buffered(&mut rest, output, None)
+            self.buffered(&mut rest, output, None, left)
         } else {
             // Once the output holds a window, matches need nothing else.
-            match self.buffered(&mut rest, output, Some(WINDOW)) {
+            match self.buffered(&mut rest, output, Some(WINDOW), left) {
                 (Ok(Stop::Output), written) => self.direct(&mut rest, output, written),
                 stopped => stopped,
             }
@@ -321,19 +372,24 @@ impl Inflater {
 
     /// Decode after the history, then copy to `output`. Go on for about `most`
     /// bytes, or as far as the buffer goes: each call costs time to leave the
-    /// main loop and enter it again. Return how much of `output` is written.
+    /// main loop and enter it again. Never decode more than `left` bytes.
+    /// Return how much of `output` is written.
     fn buffered(
         &mut self,
         input: &mut &[u8],
         output: &mut [u8],
         most: Option<usize>,
+        left: usize,
     ) -> (Result<Stop, Error>, usize) {
         let history = &mut self.history;
         history.reserve(most.unwrap_or(output.len()));
         let start = history.end;
+        // The main loop may pass `limit`, but not the end of the buffer.
+        let end = history.buffer.len().min(start.saturating_add(left));
+        let limit = most.map_or(history.buffer.len() - ROOM, |most| start + most);
         let mut out = Output {
-            limit: most.map_or(history.buffer.len() - ROOM, |most| start + most),
-            buffer: &mut history.buffer,
+            limit: limit.min(end),
+            buffer: &mut history.buffer[..end],
             start,
             at: start,
         };
@@ -499,34 +555,11 @@ impl Decoder {
                         d.lengths[CL_ORDER[d.index]] = need!(self.bits.read(input, 3)) as u8;
                         d.index += 1;
                     }
-                    d.tables.precode(&d.lengths[..19])?;
-                    d.index = 0;
-                    State::Lengths
+                    d.precode()?
                 }
                 State::Lengths => {
-                    let d = &mut **self.dynamic.get_or_insert_with(Dynamic::new);
-                    let (mut bits, mut rest) = (self.bits, *input);
-                    // Four symbols of at most 7 bits, plus 7 extra, fit one refill.
-                    while rest.len() >= 8 && d.index < d.total {
-                        bits.fill(&mut rest);
-                        for _ in 0..4 {
-                            if d.index == d.total {
-                                break;
-                            }
-                            let entry = d.tables.dist.root::<false>(bits.word);
-                            let symbol = (entry >> 16) as usize;
-                            let extra = bits.value(entry) - symbol;
-                            d.append(symbol, extra)?;
-                        }
-                    }
-                    (self.bits, *input) = (bits, rest);
-                    while d.index < d.total {
-                        let entry = need!(self.bits.entry(input, &d.tables.dist));
-                        let symbol = (entry >> 16) as usize;
-                        let extra = self.bits.value(entry) - symbol;
-                        d.append(symbol, extra)?;
-                    }
-                    d.finish(self.window)?
+                    let d = self.dynamic.get_or_insert_with(Dynamic::new);
+                    need!(d.lengths(&mut self.bits, input, self.window)?)
                 }
                 State::Codes => {
                     let much = input.len() >= MUCH;

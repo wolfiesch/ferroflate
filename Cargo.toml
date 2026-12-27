@@ -12,7 +12,7 @@ include = ["/src", "/tests", "/LICENSE", "/THIRD-PARTY-NOTICES.md", "/README.md"
 
 [features]
 default = ["std"]
-# Picks the fastest checksums at run time and implements `std::error::Error`.
+# Enables Read and Write adapters, std::error::Error and run-time checksum selection.
 std = ["crc32fast/std", "simd-adler32/std"]
 
 [dependencies]

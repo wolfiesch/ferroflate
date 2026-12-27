@@ -58,19 +58,85 @@ pub(crate) const DISTANCES: [u32; 32] = {
     all
 };
 
-// Symbols 0 to 15 are widths; 16 to 18 repeat 3 or 11 times plus extra bits.
+/// In a precode value, repeat the last width.
+const REPEAT: u32 = 1 << 12;
+
+// Symbols 0 to 15 are widths; 16 repeats the last one and 17 and 18 a zero, 3
+// or 11 times plus extra bits. The low byte of a value is how many widths it
+// stands for, and the next four bits are the width.
 const PRECODE: [u32; 19] = {
     let mut all = [0; 19];
     let mut i = 0;
     while i < 16 {
-        all[i] = entry(i as u32, 0);
+        all[i] = entry((i as u32) << 8 | 1, 0);
         i += 1;
     }
-    all[16] = entry(16, 2);
-    all[17] = entry(17, 3);
-    all[18] = entry(18, 7);
+    all[16] = entry(REPEAT | 3, 2);
+    all[17] = entry(3, 3);
+    all[18] = entry(11, 7);
     all
 };
+
+/// The most widths in one block, and room for what `Widths::append` writes too
+/// far.
+pub(crate) const WIDTHS: usize = 288 + 32 + 8;
+
+/// How far the widths of a block have been read.
+#[derive(Clone, Copy)]
+pub(crate) struct Widths {
+    pub(crate) index: usize,
+    /// How many of them are not zero.
+    pub(crate) used: usize,
+    /// Too large before the first, which cannot be repeated.
+    last: usize,
+}
+
+impl Widths {
+    pub(crate) const START: Self = Self {
+        index: 0,
+        used: 0,
+        last: 16,
+    };
+
+    /// Append what a precode value stands for, with `index` below `total`. Which
+    /// kind it is, and how often it repeats, is hard to predict. So always store
+    /// eight: only zeros repeat more often, and `widths` starts out as zeros.
+    #[inline(always)]
+    pub(crate) fn append(
+        &mut self,
+        value: usize,
+        total: usize,
+        widths: &mut [u8; WIDTHS],
+        used: &mut [u16; WIDTHS],
+    ) -> Result<(), Error> {
+        let count = value & 0xff;
+        let width = value >> 8 & 15 | self.last & (value >> 12).wrapping_neg();
+        let end = self.index + count;
+        if end > total || width > 15 {
+            return Err(Error::Malformed);
+        }
+        widths[self.index..self.index + 8].copy_from_slice(&[width as u8; 8]);
+        let first = (width << 12 | self.index) as u16;
+        let symbols = [0, 1, 2, 3, 4, 5, 6, 7].map(|i| first + i);
+        used[self.used..self.used + 8].copy_from_slice(&symbols);
+        self.used += if width != 0 { count } else { 0 };
+        self.index = end;
+        self.last = width;
+        Ok(())
+    }
+}
+
+/// List the symbols whose width is not zero, each with its width in the top
+/// bits, and return how many. One more may be written.
+pub(crate) fn collect(widths: &[u8], symbols: &mut [u16; WIDTHS]) -> usize {
+    // Which symbols are used is hard to predict, so do this without a branch.
+    let mut used = 0;
+    for (i, &width) in widths.iter().enumerate() {
+        symbols[used] = u16::from(width) << 12 | i as u16;
+        used += usize::from(width != 0);
+    }
+    used
+}
 
 /// `SIZE` is a power of two no smaller than the most entries any valid code
 /// needs with this `ROOT`, so masking an index is enough to stay in bounds.
@@ -114,31 +180,21 @@ impl<const ROOT: u32, const SIZE: usize> Table<ROOT, SIZE> {
         self.entries[((entry >> 16) as usize + low) & (SIZE - 1)]
     }
 
-    // All widths come from 3- or 4-bit codes, or the RFC fixed tables.
+    // All widths come from 3- or 4-bit codes, or the RFC fixed tables. `list`
+    // has the used symbols as from `collect`, but counted from `first`.
     // `partial` admits a single one-bit code and `empty` no code at all.
     fn build(
         &mut self,
-        widths: &[u8],
+        list: &[u16],
+        first: usize,
         symbols: &[u32],
         order: &mut Order,
         partial: bool,
         empty: bool,
     ) -> Result<(), Error> {
-        // Which symbols are used is hard to predict, so collect them without a
-        // branch: the symbol, and its width in the top bits.
-        let mut used = 0;
-        for (i, widths) in widths.chunks(8).enumerate() {
-            // Small blocks leave most symbols unused, in long stretches.
-            if widths == [0; 8] {
-                continue;
-            }
-            for (j, &width) in widths.iter().enumerate() {
-                order.used[used] = u16::from(width) << 12 | (i * 8 + j) as u16;
-                used += usize::from(width != 0);
-            }
-        }
+        let used = list.len();
         order.counts = [0; 16];
-        for &symbol in &order.used[..used] {
+        for &symbol in list {
             order.counts[usize::from(symbol >> 12)] += 1;
         }
         let (counts, sorted) = (&order.counts, &mut order.symbols);
@@ -150,9 +206,9 @@ impl<const ROOT: u32, const SIZE: usize> Table<ROOT, SIZE> {
             next += counts[width];
             space += counts[width] << (15 - width);
         }
-        for &symbol in &order.used[..used] {
+        for &symbol in list {
             let at = &mut offset[usize::from(symbol >> 12)];
-            sorted[*at] = symbol & 0xfff;
+            sorted[*at] = (symbol & 0xfff) - first as u16;
             *at += 1;
         }
         let table = &mut self.entries[..];
@@ -174,24 +230,26 @@ impl<const ROOT: u32, const SIZE: usize> Table<ROOT, SIZE> {
         // The filled part doubles whenever the width grows, so each root entry
         // is written once per symbol and then replicated in bulk.
         let mut sorted = &sorted[..used];
-        let mut code = 0usize;
+        // The next code as counted, from the top bit down.
+        let mut next = 0u16;
         let mut width = 0;
         let mut filled = 1;
         while width < ROOT as usize && !sorted.is_empty() {
             // Nothing to copy before the first code.
             if sorted.len() < used {
-                table.copy_within(..filled, filled);
+                double(table, filled);
             }
             width += 1;
             filled *= 2;
             let (now, later) = sorted.split_at(counts[width]);
             sorted = later;
             for &symbol in now {
-                table[code] = packed(symbol, width);
-                code = following(code, filled);
+                table[reversed(next) & (SIZE - 1)] = packed(symbol, width);
+                next = next.wrapping_add(1 << (16 - width));
             }
         }
         self.mask = filled - 1;
+        let mut code = reversed(next);
         // Wider codes share a subtable per root prefix, sized to hold them all.
         let mut end = root;
         let mut start = 0;
@@ -232,16 +290,48 @@ pub(crate) struct Order {
     /// How many symbols have each width, except for width 0.
     pub(crate) counts: [usize; 16],
     pub(crate) symbols: [u16; 288],
-    /// Scratch for sorting. After the last symbol, one more may be written.
-    used: [u16; 289],
 }
 
 impl Order {
     const EMPTY: Self = Self {
         counts: [0; 16],
         symbols: [0; 288],
-        used: [0; 289],
     };
+}
+
+/// Repeat the first `filled` entries, a power of two, after themselves. Up to 16
+/// entries after those are overwritten too. Most calls copy so little that
+/// calling `memmove` would take longer than the copy.
+#[inline(always)]
+fn double(table: &mut [u32], filled: usize) {
+    if filled > 64 {
+        return table.copy_within(..filled, filled);
+    }
+    for i in (0..filled).step_by(16) {
+        let some: [u32; 16] = table[i..i + 16].try_into().expect("length is 16");
+        table[filled + i..filled + i + 16].copy_from_slice(&some);
+    }
+}
+
+/// A code as it appears in the stream. Working this out from the code before it
+/// would make every table entry wait for the last one.
+#[inline(always)]
+fn reversed(code: u16) -> usize {
+    if cfg!(target_arch = "aarch64") {
+        // One instruction does this here.
+        return code.reverse_bits().into();
+    }
+    static REVERSED: [u8; 256] = {
+        let mut all = [0; 256];
+        let mut i = 0;
+        while i < 256 {
+            all[i] = (i as u8).reverse_bits();
+            i += 1;
+        }
+        all
+    };
+    let [low, high] = code.to_le_bytes();
+    usize::from(REVERSED[usize::from(low)]) << 8 | usize::from(REVERSED[usize::from(high)])
 }
 
 /// Add one to a bit-reversed code of width log2(`size`), wrapping to zero.
@@ -289,21 +379,26 @@ impl Tables {
         self.dist.widen();
     }
 
-    pub(crate) fn precode(&mut self, widths: &[u8]) -> Result<(), Error> {
+    pub(crate) fn precode(&mut self, list: &[u16]) -> Result<(), Error> {
         self.dist
-            .build(widths, &PRECODE, &mut self.dist_order, false, false)
+            .build(list, 0, &PRECODE, &mut self.dist_order, false, false)
     }
 
     /// Distances beyond `window`, a power of two from 256 to 32768, decode as
     /// invalid. Two distance codes span each power of two, so the window falls
-    /// between two codes and matches need no check of their own.
-    pub(crate) fn codes(&mut self, lit: &[u8], dist: &[u8], window: usize) -> Result<(), Error> {
+    /// between two codes and matches need no check of their own. `list` has the
+    /// used symbols, with distances counted from `first`.
+    pub(crate) fn codes(&mut self, list: &[u16], first: usize, window: usize) -> Result<(), Error> {
+        // The distances come last, and there are at most 32.
+        let last = &list[list.len().saturating_sub(32)..];
+        let far = |&&symbol: &&u16| usize::from(symbol & 0xfff) >= first;
+        let (lit, dist) = list.split_at(list.len() - last.iter().filter(far).count());
         self.lit
-            .build(lit, &LITERALS, &mut self.lit_order, true, false)?;
+            .build(lit, 0, &LITERALS, &mut self.lit_order, true, false)?;
         let mut distances = DISTANCES;
         distances[2 * window.ilog2() as usize..].fill(SPECIAL);
         self.dist
-            .build(dist, &distances, &mut self.dist_order, true, true)
+            .build(dist, first, &distances, &mut self.dist_order, true, true)
     }
 }
 

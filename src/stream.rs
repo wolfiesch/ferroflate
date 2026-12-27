@@ -6,7 +6,7 @@ use simd_adler32::Adler32;
 
 /// Most new input to buffer.
 const CHUNK: usize = 512 * 1024;
-/// Most input to encode at once from the caller's slice. Its output is buffered.
+/// Most input to encode at once. Its output is buffered.
 const DIRECT: usize = 2 * 1024 * 1024;
 
 /// What to do after the last byte of the supplied input.
@@ -48,8 +48,12 @@ enum Wrapper {
 /// slices in place, up to 2 MiB at a time. Each chunk and non-final flush retains
 /// the most recent 32 KiB for matches, except for [`Flush::Full`]. Chunk sizes, and
 /// so the exact output, depend on how the input and output are split into calls.
-/// Supplying everything in the first `Finish` call uses the one-shot parser
-/// on the entire slice, so pending output in that case can scale with the input.
+///
+/// If the first call has all the input and uses [`Flush::Finish`], the output does not
+/// depend on the size of the output buffers. Up to 2 MiB of input, it is the same as
+/// from one-shot compression. Longer input is encoded in chunks of 2 MiB, each accepted
+/// once the output before it is delivered. A later chunk that starts a
+/// call is buffered.
 pub struct Encoder {
     deflater: Deflater,
     wrapper: Wrapper,
@@ -60,6 +64,8 @@ pub struct Encoder {
     staged: Vec<u8>,
     pending: Vec<u8>,
     sent: usize,
+    /// The first call had `Finish`, so chunks must not depend on the room for output.
+    whole: bool,
 }
 
 impl Encoder {
@@ -90,6 +96,7 @@ impl Encoder {
             staged: Vec::new(),
             pending: Vec::new(),
             sent: 0,
+            whole: false,
         }
     }
 
@@ -151,8 +158,8 @@ impl Encoder {
             {
                 break;
             }
-            let direct_finish = !self.started && flush == Flush::Finish;
             if !self.started {
+                self.whole = flush == Flush::Finish;
                 match self.wrapper {
                     Wrapper::None => {}
                     Wrapper::Zlib(_) => self
@@ -169,12 +176,15 @@ impl Encoder {
             let direct = self.staged.len() == prefix
                 && from >= prefix
                 && (rest.len() >= CHUNK || flush != Flush::None);
-            let take = if direct_finish {
-                rest.len()
-            } else if direct {
+            let room = if self.whole && flush == Flush::Finish {
+                DIRECT
+            } else {
+                CHUNK
+            };
+            let take = if direct {
                 rest.len().min(DIRECT)
             } else {
-                rest.len().min(CHUNK - (self.staged.len() - prefix))
+                rest.len().min(room - (self.staged.len() - prefix))
             };
             p.consumed += take;
             self.last = if take == rest.len() {
@@ -191,7 +201,7 @@ impl Encoder {
                 self.deflater.scratch.prefix = keep;
             } else {
                 self.staged.extend_from_slice(&rest[..take]);
-                if self.staged.len() == prefix + CHUNK || self.last != Flush::None {
+                if self.staged.len() == prefix + room || self.last != Flush::None {
                     let mut staged = core::mem::take(&mut self.staged);
                     self.encode(&staged);
                     let keep = self.keep(staged.len());
@@ -245,6 +255,39 @@ impl Encoder {
                     }
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::WINDOW;
+
+    #[test]
+    fn long_first_finish_keeps_buffers_bounded() {
+        // Noise, so the output is as long as the input.
+        let mut state = 7u32;
+        let input: Vec<u8> = (0..4 * DIRECT + 1000)
+            .map(|_| {
+                state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+                (state >> 24) as u8
+            })
+            .collect();
+        for level in [0, 1, 3, 6, 9] {
+            let mut encoder = Encoder::gzip(level);
+            let mut rest = &input[..];
+            loop {
+                let p = encoder.compress(rest, &mut [0; 65_536], Flush::Finish);
+                rest = &rest[p.consumed..];
+                // A `Vec` can double its capacity when it grows.
+                assert!(encoder.pending.capacity() <= 2 * (DIRECT + DIRECT / 1000));
+                assert!(encoder.staged.capacity() <= DIRECT + WINDOW);
+                if p.done {
+                    break;
+                }
+            }
+            assert!(rest.is_empty());
         }
     }
 }
