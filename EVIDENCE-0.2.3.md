@@ -2,6 +2,8 @@
 
 The [benchmark](bench/README.md) compares five engines through flate2 on real files and twelve engines on Silesia. See [what changed](EVIDENCE.md#changes-in-023) and [the fuzzing results](EVIDENCE.md#fuzzing).
 
+The release measurements use **sirocco 0.4.2**. See the [separate test against 0.4.3](#sirocco-043) for the newer decoder and proposed flate2 adapter.
+
 We timed `ead6e8bdc0b5db57175024ef16b85eab5a30c515`. The release has the same dependency versions, and its library source differs only by a fix in `Encoder::reset`. The benchmarks call it only at level 6, which does not use the setting that the fix clears. The results are for one thread with data in memory, not for command-line startup or disk throughput.
 
 The tables come from these runs:
@@ -348,3 +350,59 @@ These lists use unrounded ratios. They include a row when either speed ratio is 
 - AMD Ryzen 9 9950X3D: Compress Silesia, level 1, against fdeflate: 0.40 / 0.42
 - Apple M1: Decompress pieces of 1024 bytes, against libdeflate (C): 0.98 / 0.97
 - Apple M1: Compress Silesia, level 1, against fdeflate: 0.40 / 0.41
+
+## Sirocco 0.4.3
+
+On 12 fixed 128 KiB excerpts, ferroflate 0.2.3 compressed faster at level 6, and sirocco 0.4.3 decompressed faster. Each number is the median of six paired throughput ratios, ferroflate divided by sirocco. Compare within each column only.
+
+| Raw DEFLATE through flate2 | Apple M4 Pro | Ryzen 5 3600 (WSL2) |
+|---|---:|---:|
+| `Compress`, level 6 | 1.63× | 1.57× |
+| `decompress_vec` | 0.87× | 0.81× |
+
+The 1,572,864 input bytes compressed to 608,109 bytes with ferroflate and 612,771 with sirocco on both machines. Each excerpt started a new stream. Both decoders read the **same** streams made by miniz_oxide 0.9.1 at level 6. These are in-memory rates, not whole-file results, application timings or a rerun of the 84 files above.
+
+<details>
+<summary>Raw rates, input offsets and reproduction details</summary>
+
+We applied the [proposed adapter](https://github.com/rust-lang/flate2-rs/compare/5ee4f4c533cc22071f7e4284400adf6083c43dd3...3279ec599451744f4662954b7983af0ae7a51f9e) to [flate2 3ba1d3d](https://github.com/rust-lang/flate2-rs/tree/3ba1d3d360334104c4066dd228df3d2e052bfaa3) after the sirocco upgrade. Neither stock flate2 nor the unmodified PR head contains that combination.
+
+Take 131,072 bytes starting at each zero-based offset from the [Silesia files with these hashes](bench/files.json). Keep the original names in a directory containing only the excerpts.
+
+```text
+dickens    4980736    mozilla   25559040    mr         4980736
+nci       16646144    ooffice    3014656    osdb       4980736
+reymont    3276800    samba     10747904    sao        3538944
+webster   20709376    x-ray      4194304    xml        2621440
+```
+
+Build the unchanged [backends benchmark](https://github.com/rust-lang/flate2-rs/blob/3ba1d3d360334104c4066dd228df3d2e052bfaa3/benches/backends.rs) in release mode twice, without default features, once with `ferroflate,runtime_detection` and once with `sirocco,runtime_detection`. Run each binary with the excerpt directory followed by `--bench`. Use the `compress level 6, Compress` and `decompress, one decompress_vec` rows. Each process reports the best of three passes per row, with no discarded warm-up. The two other compression levels and the streaming and small-piece cases are outside this comparison.
+
+Each pair used fresh processes, reusing the locked offline builds and shared dependency cache. There was no filesystem cache flush. Timeouts were 45 seconds per process and 480 seconds per worker job. The Apple binaries were built on M1 with rustc 1.96.1 and run on M4 Pro with OS scheduling. We restarted the full Apple series after correcting a reset mismatch in the validation harness, excluding the partial run. The Ryzen used rustc 1.99.0 and guest CPU 7. Guest idle checks cannot establish Windows host idleness.
+
+Reported MB/s (decimal), in execution order by pair. F = ferroflate, S = sirocco. The first two rounds also ran controls (Z = zlib-rs, M = miniz_oxide, N = zlib-ng), which are not scored here.
+
+```text
+                 M4 Pro                 Ryzen 5 3600 (WSL2)
+           compress      decode         compress       decode
+order       F     S      F      S        F     S       F      S
+FSZMN    286.3 197.4  2066.2 2430.2    138.7  88.3  1138.2 1409.1
+NMZSF    317.0 191.4  2014.6 2315.3    136.3  88.0  1142.4 1395.8
+SF       310.1 190.1  2105.7 2294.2    138.2  88.0  1137.9 1410.4
+FS       311.9 190.4  2053.7 2286.0    137.3  87.8  1131.9 1399.1
+FS       309.0 190.3  2007.1 2306.7    138.6  87.1  1127.8 1344.4
+SF       299.9 174.4  2050.8 2424.6    139.6  88.3  1121.7 1396.0
+```
+
+SHA-256 identifiers:
+
+```text
+Cargo.lock   07a815cac8b7056d996e5408b6f7bf2c6ee89bffd1fde5840004b6fe641e09b8
+backends.rs  24f449d4727ce9487ef6d7eceed12a3233f94e8b9d654577dd826b0220b4b82e
+Apple F      e96874e21dbe44ff5a1d138e27346219d88022717ca7f31fff116531bc85bbcb
+Apple S      45baeed0de2c520b5384e846bee9b447f99d02e438b0b42bb774bbd05ae35dde
+Ryzen F      9faf58c4195610f027caa074e58baec5b062632d28ad99d9a599390eea4a8f59
+Ryzen S      3d32b1bc94f99e82c45d8c44e08856178fd141b8d35dd6a1eef9fedde140faf3
+```
+
+</details>
