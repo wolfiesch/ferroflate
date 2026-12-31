@@ -2,9 +2,9 @@
 
 The [benchmark](bench/README.md) compares five engines through flate2 on real files and twelve engines on Silesia. See [what changed](EVIDENCE.md#changes-in-023) and [the fuzzing results](EVIDENCE.md#fuzzing).
 
-The release measurements use **sirocco 0.4.2**. See the [separate test against 0.4.3](#sirocco-043) for the newer decoder and proposed flate2 adapter.
+The original release tables use **sirocco 0.4.2**. Two separate comparisons use **0.4.3**: [level 6 compression on all 12 Silesia files](#five-engine-replay) and [compression and decompression on excerpts](#sirocco-043).
 
-We timed `ead6e8bdc0b5db57175024ef16b85eab5a30c515`. The release has the same dependency versions, and its library source differs only by a fix in `Encoder::reset`. The benchmarks call it only at level 6, which does not use the setting that the fix clears. The results are for one thread with data in memory, not for command-line startup or disk throughput.
+For the original tables we timed `ead6e8bdc0b5db57175024ef16b85eab5a30c515`. The release has the same dependency versions, and its library source differs only by a fix in `Encoder::reset`. The benchmarks call it only at level 6, which does not use the setting that the fix clears. The results are for one thread with data in memory, not for command-line startup or disk throughput.
 
 The tables come from these runs:
 
@@ -350,6 +350,38 @@ These lists use unrounded ratios. They include a row when either speed ratio is 
 - AMD Ryzen 9 9950X3D: Compress Silesia, level 1, against fdeflate: 0.40 / 0.42
 - Apple M1: Decompress pieces of 1024 bytes, against libdeflate (C): 0.98 / 0.97
 - Apple M1: Compress Silesia, level 1, against fdeflate: 0.40 / 0.41
+
+## Five-engine replay
+
+Each engine compressed the [same 12 whole Silesia files](bench/files.json), 211,938,580 bytes in all, at level 6 using raw DEFLATE. Levels are settings within each engine, not a guarantee of equal output sizes. This measures compression on one CPU, not decompression, disk throughput or application startup.
+
+| Engine | Median time, seconds | Output, bytes |
+| --- | ---: | ---: |
+| ferroflate 0.2.3 | 1.552 | 68,579,804 |
+| libdeflate 1.27 | 2.190 | 67,509,984 |
+| sirocco 0.4.3 | 2.214 | 68,862,820 |
+| zlib-rs 0.6.10 | 3.271 | 68,894,630 |
+| miniz_oxide 0.9.1 | 8.635 | 68,098,695 |
+
+Ferroflate took the least time in all five rounds. Libdeflate made the smallest output, 1,069,820 bytes smaller than ferroflate's. Miniz_oxide also produced a smaller output. Libdeflate and sirocco changed places in the last two rounds.
+
+The four Rust engines used `flate2::Compress`. The [published ferroflate 0.2.3 crate](https://crates.io/crates/ferroflate/0.2.3) used the [proposed adapter described below](#sirocco-043), which is not part of stock flate2. We called the C library libdeflate directly through libdeflater 1.27.1.
+
+<details>
+<summary>How to read the replay and the raw timings</summary>
+
+- [Per-file times, input and output hashes, engine order and build identities](bench/five-engine.json). The time arrays follow the alphabetical input file order. Sum each run’s 12 `ns` entries and take the middle of the five totals. The animation uses that actual run per engine and interpolates progress by bytes within each file. The engines ran separately.
+- AMD Ryzen 5 3600 under WSL2, one thread pinned to Linux virtual CPU 7. Each engine ran once in each position across five rounds. Before each process, that virtual CPU was at least 95% idle over half a second and the Linux one-minute load average was at most 4. This does not measure Windows host activity.
+- Rust 1.99.0, fresh locked offline release builds sharing dependencies. Each process warmed up once on all files, then timed one pass in the same order. We kept inputs and output buffers in memory. The clock covered creating and dropping a fresh compressor per file and finishing the stream, excluding I/O and verification. Limits: 45 seconds per process, 480 seconds for the job.
+- The output size sums all 12 streams in bytes. The video uses decimal MB. Each engine produced identical compressed bytes across its five timed passes.
+
+</details>
+
+### What the tests cover
+
+- **Published 0.2.3, this benchmark:** Python’s zlib decoded all 60 timed ferroflate streams (12 files × 5 runs) to the original bytes. We required the end of each stream with no trailing data. The same check covered all 300 timed streams across the five engines. These are repeated encodes of 12 inputs, not 300 distinct files or a test of ferroflate’s decoder.
+- **Earlier source:** The [fuzzing table](EVIDENCE.md#fuzzing) for `ead6e8bdc` totals 49,169,465 libFuzzer executions across eight targets, not unique inputs. Checks included comparing decode results with C zlib and having libdeflate and miniz_oxide read compressed data. Fuzzing missed an `Encoder::reset` bug fixed before 0.2.3 shipped.
+- **Mixed versions and configurations:** We verified workloads from 490 of the original 500 flate2 dependents: 89 original suites, 395 targeted checks, four with test-only assertion changes and two with separate opt-in features. Nine lacked qualifying evidence and one required a separate test build. We excluded ten later additions. These checks included 0.2.2 and development builds. They measure workloads we tested, not adoption, whole-package compatibility or a pass rate for 0.2.3.
 
 ## Sirocco 0.4.3
 
