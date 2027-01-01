@@ -236,10 +236,18 @@ impl Encoder {
 
     /// Consume input and deliver output. On a full output buffer, pass the
     /// unconsumed suffix and the same flush again. Repeating a completed flush
-    /// with empty input does not append a second marker. A zero-length output
-    /// buffer leaves the stream unchanged. After `Finish`, call until `done`.
+    /// with empty input does not append a second marker, unless a call with
+    /// `None` came in between, as in zlib. A zero-length output buffer leaves
+    /// the stream unchanged. After `Finish`, call until `done`.
     pub fn compress(&mut self, input: &[u8], output: &mut [u8], flush: Flush) -> Progress {
         let mut p = Progress::default();
+        if flush == Flush::None
+            && input.is_empty()
+            && !output.is_empty()
+            && self.last != Flush::Finish
+        {
+            self.last = Flush::None;
+        }
         while p.written < output.len() {
             if self.has_pending_output() {
                 let n = (self.pending.len() - self.sent).min(output.len() - p.written);

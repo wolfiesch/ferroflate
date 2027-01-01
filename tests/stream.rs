@@ -31,6 +31,48 @@ fn push(e: &mut Encoder, mut data: &[u8], mode: Flush, width: usize, wire: &mut 
     );
 }
 
+/// yawc 0.6.1 relies on this to send an empty WebSocket message after another one.
+#[test]
+fn an_empty_none_call_lets_a_flush_repeat_its_marker() {
+    for level in 0..=10 {
+        for mode in [Flush::Partial, Flush::Sync, Flush::Full] {
+            let mut e = Encoder::new(false, level);
+            let mut wire = Vec::new();
+            // Leave output pending, then drain it with calls that each fill their buffer.
+            let mut byte = [0];
+            let p = e.compress(b"x", &mut byte, mode);
+            assert_eq!((p.consumed, p.written), (1, 1));
+            wire.push(byte[0]);
+            while e.has_pending_output() {
+                assert_eq!(e.compress(&[], &mut byte, Flush::None).written, 1);
+                wire.push(byte[0]);
+            }
+            for _ in 0..2 {
+                let before = wire.len();
+                push(&mut e, &[], mode, 64, &mut wire);
+                if mode == Flush::Partial {
+                    assert!(wire.len() > before, "level {level}");
+                } else {
+                    assert_eq!(
+                        wire[before..],
+                        [0, 0, 0, 255, 255],
+                        "level {level} {mode:?}"
+                    );
+                }
+                push(&mut e, &[], Flush::None, 64, &mut wire);
+            }
+            push(&mut e, b"y", Flush::Finish, 64, &mut wire);
+            // A finished stream stays finished.
+            assert!(e.compress(&[], &mut [0; 8], Flush::None).done);
+            let mut text = Vec::new();
+            flate2::read::DeflateDecoder::new(&wire[..])
+                .read_to_end(&mut text)
+                .unwrap();
+            assert_eq!(text, b"xy", "level {level} {mode:?}");
+        }
+    }
+}
+
 /// Runs, text-like repeats and noise, so key settings change between chunks.
 fn mixed(len: usize) -> Vec<u8> {
     let mut state = 7u32;
