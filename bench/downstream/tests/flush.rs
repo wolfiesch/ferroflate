@@ -1,8 +1,11 @@
-//! yawc 0.5.0 ends each WebSocket message by repeating `Sync` until its output ends
-//! with the marker. An empty message has nothing to compress, so it only repeats the
-//! `Sync` that ended the message before. miniz_oxide writes another marker for that.
-//! zlib and ferroflate write nothing, because that flush is already complete, and
-//! yawc never returns. The fix belongs in the caller.
+//! yawc ends each WebSocket message with `Sync` and removes the marker. An empty
+//! message has nothing to compress, so its `Sync` only repeats the one that ended the
+//! message before. miniz_oxide writes another marker for that. zlib and ferroflate
+//! write nothing, because that flush is already complete.
+//!
+//! yawc 0.5.0 repeats `Sync` until its output ends with the marker, so it never
+//! returns there. yawc 0.6.1 makes an empty `None` call before each `Sync`. After
+//! that, zlib and ferroflate 0.2.4 write another marker.
 
 use flate2::{Compress, Compression, Decompress, FlushCompress, FlushDecompress};
 
@@ -11,7 +14,7 @@ const MARKER: [u8; 4] = [0, 0, 255, 255];
 #[derive(Debug, PartialEq)]
 struct NoProgress;
 
-/// yawc's `Deflate`, with two changes that make every call return.
+/// yawc's `Deflate`, except that a loop that would never end returns an error.
 struct Messages {
     compress: Compress,
     room: usize,
@@ -52,7 +55,7 @@ impl Messages {
         Ok(read)
     }
 
-    /// yawc's loop as it is, except that `step` can fail.
+    /// The loop in yawc 0.5.0, except that `step` can fail.
     fn stock(&mut self, mut input: &[u8], last: bool) -> Result<Vec<u8>, NoProgress> {
         let mut out = Vec::new();
         while !input.is_empty() {
@@ -74,7 +77,37 @@ impl Messages {
         Ok(out)
     }
 
-    /// With the fix. RFC 7692 section 7.2.3.6 lets an empty message be a single zero
+    /// The loop in yawc 0.6.1, where a missing marker is an error.
+    fn current(&mut self, mut input: &[u8], last: bool) -> Result<Vec<u8>, NoProgress> {
+        let mut out = Vec::new();
+        while !input.is_empty() {
+            let read = self.step(input, &mut out, FlushCompress::Partial)?;
+            input = &input[read..];
+        }
+        if last {
+            loop {
+                while self.fills(&mut out, FlushCompress::None) {}
+                if !self.fills(&mut out, FlushCompress::Sync) {
+                    break;
+                }
+            }
+            if !out.ends_with(&MARKER) {
+                return Err(NoProgress);
+            }
+            out.truncate(out.len() - MARKER.len());
+        }
+        Ok(out)
+    }
+
+    /// One call without input. Returns whether it used all the space it was given.
+    fn fills(&mut self, out: &mut Vec<u8>, flush: FlushCompress) -> bool {
+        let before = out.len();
+        // Writing nothing is a normal way for a drain to end.
+        let _ = self.step(&[], out, flush);
+        out.len() - before == self.room
+    }
+
+    /// yawc 0.5.0 with a fix. RFC 7692 section 7.2.3.6 lets an empty message be a single zero
     /// byte: the receiver adds the marker, which completes an empty stored block. That
     /// needs a byte boundary, so not after a fragment that only used `Partial`.
     fn message(&mut self, input: &[u8], last: bool) -> Result<Vec<u8>, NoProgress> {
@@ -110,6 +143,18 @@ fn noise(len: usize) -> Vec<u8> {
 
 #[test]
 fn fixed_caller_sends_empty_messages_on_every_engine() {
+    sends_empty_messages(Messages::message);
+}
+
+#[test]
+#[cfg_attr(feature = "sirocco", ignore = "this version writes no second marker")]
+fn current_yawc_sends_empty_messages() {
+    sends_empty_messages(Messages::current);
+}
+
+type Send = fn(&mut Messages, &[u8], bool) -> Result<Vec<u8>, NoProgress>;
+
+fn sends_empty_messages(send: Send) {
     let long = noise(1800);
     // Each message is a list of fragments.
     let messages: [&[&[u8]]; 8] = [
@@ -132,7 +177,7 @@ fn fixed_caller_sends_empty_messages_on_every_engine() {
                     let mut payload = Vec::new();
                     for (j, text) in fragments.iter().enumerate() {
                         let last = j + 1 == fragments.len();
-                        payload.extend(c.message(text, last).expect(&case));
+                        payload.extend(send(&mut c, text, last).expect(&case));
                     }
                     assert!(receive(&mut d, &payload) == fragments.concat(), "{case}");
                     // Empty messages must not cost the history.
