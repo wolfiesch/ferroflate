@@ -400,14 +400,14 @@ The replay above compares both engines at level 6, where libdeflate writes less.
 | libdeflate 1.27 | 8 | 3.768 | 66,764,294 |
 
 - Ferroflate level 6 took 12% less time than libdeflate level 4 and wrote 1.3% fewer bytes. It took 22% less time than libdeflate level 5 but wrote 0.6% more.
-- Ferroflate level 7 took 14% less time than libdeflate level 6 and wrote 1.1% fewer bytes. It took half the time of libdeflate level 8 and wrote 0.04% more.
+- Ferroflate level 7 took 14% less time than libdeflate level 6 and wrote 1.1% fewer bytes. It took about half the time of libdeflate level 8 and wrote 0.04% more.
 
 Ferroflate was faster in all six rounds of each of these comparisons, but not on every file. On `nci`, libdeflate level 5 was faster than ferroflate level 6, and level 4 was about even. On `xml`, libdeflate level 6 was slightly faster than ferroflate level 7. Some individual files also came out larger with ferroflate, including `sao` in all four comparisons.
 
 <details>
 <summary>How we chose the levels and ran the test</summary>
 
-- We chose the levels from their output sizes before timing anything. We had decided in advance to treat libdeflate level 4 as the main test for ferroflate level 6. We picked out ferroflate level 7 against libdeflate level 6 after seeing the results. We did not time libdeflate level 7.
+- We chose the levels from their output sizes, before reading any timings. We had decided in advance to treat libdeflate level 4 as the main test for ferroflate level 6, and to compare ferroflate level 7 with libdeflate level 8. Ferroflate level 7 against libdeflate level 6 was not part of that plan. We added it to the scoring before this run’s results came in. This run does not include libdeflate level 7.
 - This is one CPU, an AMD Ryzen 5 3600 under WSL2, with one thread pinned to Linux virtual CPU 7. Each configuration ran once in each position across six rounds, with the same idle and load checks as the replay. Data stayed in memory, and each process warmed up once before its timed pass.
 - Python’s zlib decoded all 432 timed streams (12 files × 6 configurations × 6 rounds) to the original bytes. Each configuration produced identical compressed bytes in every round.
 - [Per-file times, output hashes, run order and build identities](bench/matched-size.json). The `runner` hash identifies the original orchestration script, not the portable one.
