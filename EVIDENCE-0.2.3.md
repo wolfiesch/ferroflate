@@ -367,7 +367,7 @@ Each engine compressed the [same 12 whole Silesia files](bench/files.json), 211,
 
 Ferroflate took the least time in all five rounds. Libdeflate made the smallest output, 1,069,820 bytes smaller than ferroflate's. Miniz_oxide also produced a smaller output. Libdeflate and sirocco changed places in the last two rounds.
 
-The four Rust engines used `flate2::Compress`. The [published ferroflate 0.2.3 crate](https://crates.io/crates/ferroflate/0.2.3) used the [proposed adapter described below](#sirocco-043), which is not part of stock flate2. We called the C library libdeflate directly through libdeflater 1.27.1.
+The four Rust engines used `flate2::Compress`. We tested the [published ferroflate 0.2.3 crate](https://crates.io/crates/ferroflate/0.2.3) through the [proposed adapter described below](#sirocco-043), which is not part of stock flate2. We called the C library libdeflate directly through libdeflater 1.27.1.
 
 <details>
 <summary>How to read the replay and the raw timings</summary>
@@ -383,7 +383,8 @@ The four Rust engines used `flate2::Compress`. The [published ferroflate 0.2.3 c
 
 - **Published 0.2.3, this benchmark:** Python’s zlib decoded all 60 timed ferroflate streams (12 files × 5 runs) to the original bytes. We required the end of each stream with no trailing data. The same check covered all 300 timed streams across the five engines. These are repeated encodes of 12 inputs, not 300 distinct files or a test of ferroflate’s decoder.
 - **Earlier source:** The [fuzzing table](EVIDENCE.md#fuzzing) for `ead6e8bdc` totals 49,169,465 libFuzzer executions across eight targets, not unique inputs. Checks included comparing decode results with C zlib and having libdeflate and miniz_oxide read compressed data. Fuzzing missed an `Encoder::reset` bug fixed before 0.2.3 shipped.
-- **Mixed versions and configurations:** We verified workloads from 490 of the original 500 flate2 dependents: 89 original suites, 395 targeted checks, four with test-only assertion changes and two with separate opt-in features. Nine lacked qualifying evidence and one required a separate test build. We excluded ten later additions. These checks included 0.2.2 and development builds. They measure workloads we tested, not adoption, whole-package compatibility or a pass rate for 0.2.3.
+
+The original runner made these stream checks. The recording retains one output size and hash per engine and file. A fresh replay repeats the checks on each timed pass.
 
 ## Sirocco 0.4.3
 

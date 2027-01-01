@@ -35,7 +35,8 @@ def prepare(work, recording):
     subprocess.run(git + ["fetch", "-q", "--no-tags", "--depth=1", "https://github.com/rust-lang/flate2-rs",
                           FLATE2, PARENT, ADAPTER], check=True, timeout=180)
     subprocess.run(git + ["checkout", "-q", "--detach", FLATE2], check=True)
-    patch = subprocess.check_output(git + ["diff", "--no-ext-diff", PARENT, ADAPTER, "--", "Cargo.toml", "src"])
+    patch = subprocess.check_output(git + ["diff-tree", "-p", "-r", "--no-color", "--src-prefix=a/",
+                                          "--dst-prefix=b/", PARENT, ADAPTER, "--", "Cargo.toml", "src"])
     subprocess.run(git + ["apply", "-"], input=patch, check=True)
 
     race = work / "race"
