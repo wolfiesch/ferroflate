@@ -2,7 +2,9 @@
 
 The [benchmark](bench/README.md) compares five engines through flate2 on real files and twelve engines on Silesia. See [what changed](EVIDENCE.md#changes-in-023) and [the fuzzing results](EVIDENCE.md#fuzzing).
 
-We timed `ead6e8bdc0b5db57175024ef16b85eab5a30c515`. The release has the same dependency versions, and its library source differs only by a fix in `Encoder::reset`. The benchmarks call it only at level 6, which does not use the setting that the fix clears. The results are for one thread with data in memory, not for command-line startup or disk throughput.
+The original release tables use **sirocco 0.4.2**. Two separate comparisons use **0.4.3**: [level 6 compression on all 12 Silesia files](#five-engine-replay) and [compression and decompression on excerpts](#sirocco-043).
+
+For the original tables we timed `ead6e8bdc0b5db57175024ef16b85eab5a30c515`. The release has the same dependency versions, and its library source differs only by a fix in `Encoder::reset`. The benchmarks call it only at level 6, which does not use the setting that the fix clears. The results are for one thread with data in memory, not for command-line startup or disk throughput.
 
 The tables come from these runs:
 
@@ -348,3 +350,94 @@ These lists use unrounded ratios. They include a row when either speed ratio is 
 - AMD Ryzen 9 9950X3D: Compress Silesia, level 1, against fdeflate: 0.40 / 0.42
 - Apple M1: Decompress pieces of 1024 bytes, against libdeflate (C): 0.98 / 0.97
 - Apple M1: Compress Silesia, level 1, against fdeflate: 0.40 / 0.41
+
+## Five-engine replay
+
+[Run the comparison or score the recorded timings](bench/README.md#trailer-replay). The public runner replaces the original machine-specific setup. It uses the same Rust harness, lockfile, adapter revisions and file order. The `runner` hash in the recording identifies the original orchestration script, not the portable one.
+
+Each engine compressed the [same 12 whole Silesia files](bench/files.json), 211,938,580 bytes in all, at level 6 using raw DEFLATE. Levels are settings within each engine, not a guarantee of equal output sizes. This measures compression on one CPU, not decompression, disk throughput or application startup.
+
+| Engine | Median time, seconds | Output, bytes |
+| --- | ---: | ---: |
+| ferroflate 0.2.3 | 1.552 | 68,579,804 |
+| libdeflate 1.27 | 2.190 | 67,509,984 |
+| sirocco 0.4.3 | 2.214 | 68,862,820 |
+| zlib-rs 0.6.10 | 3.271 | 68,894,630 |
+| miniz_oxide 0.9.1 | 8.635 | 68,098,695 |
+
+Ferroflate took the least time in all five rounds. Libdeflate made the smallest output, 1,069,820 bytes smaller than ferroflate's. Miniz_oxide also produced a smaller output. Libdeflate and sirocco changed places in the last two rounds.
+
+The four Rust engines used `flate2::Compress`. We tested the [published ferroflate 0.2.3 crate](https://crates.io/crates/ferroflate/0.2.3) through the [proposed adapter described below](#sirocco-043), which is not part of stock flate2. We called the C library libdeflate directly through libdeflater 1.27.1.
+
+<details>
+<summary>How to read the replay and the raw timings</summary>
+
+- [Per-file times, input and output hashes, engine order and build identities](bench/five-engine.json). The time arrays follow the alphabetical input file order. Sum each run’s 12 `ns` entries and take the middle of the five totals. The animation uses that actual run per engine and interpolates progress by bytes within each file. The engines ran separately.
+- AMD Ryzen 5 3600 under WSL2, one thread pinned to Linux virtual CPU 7. Each engine ran once in each position across five rounds. Before each process, that virtual CPU was at least 95% idle over half a second and the Linux one-minute load average was at most 4. This does not measure Windows host activity.
+- Rust 1.99.0, fresh locked offline release builds sharing dependencies. Each process warmed up once on all files, then timed one pass in the same order. We kept inputs and output buffers in memory. The clock covered creating and dropping a fresh compressor per file and finishing the stream, excluding I/O and verification. Limits: 45 seconds per process, 480 seconds for the job.
+- The output size sums all 12 streams in bytes. The video uses decimal MB. Each engine produced identical compressed bytes across its five timed passes.
+
+</details>
+
+### What the tests cover
+
+- **Published 0.2.3, this benchmark:** Python’s zlib decoded all 60 timed ferroflate streams (12 files × 5 runs) to the original bytes. We required the end of each stream with no trailing data. The same check covered all 300 timed streams across the five engines. These are repeated encodes of 12 inputs, not 300 distinct files or a test of ferroflate’s decoder.
+- **Earlier source:** The [fuzzing table](EVIDENCE.md#fuzzing) for `ead6e8bdc` totals 49,169,465 libFuzzer executions across eight targets, not unique inputs. Checks included comparing decode results with C zlib and having libdeflate and miniz_oxide read compressed data. Fuzzing missed an `Encoder::reset` bug fixed before 0.2.3 shipped.
+
+The original runner made these stream checks. The recording retains one output size and hash per engine and file. A fresh replay repeats the checks on each timed pass.
+
+## Sirocco 0.4.3
+
+On 12 fixed 128 KiB excerpts, ferroflate 0.2.3 compressed faster at level 6, and sirocco 0.4.3 decompressed faster. Each number is the median of six paired throughput ratios, ferroflate divided by sirocco. Compare within each column only.
+
+| Raw DEFLATE through flate2 | Apple M4 Pro | Ryzen 5 3600 (WSL2) |
+|---|---:|---:|
+| `Compress`, level 6 | 1.63× | 1.57× |
+| `decompress_vec` | 0.87× | 0.81× |
+
+The 1,572,864 input bytes compressed to 608,109 bytes with ferroflate and 612,771 with sirocco on both machines. Each excerpt started a new stream. Both decoders read the **same** streams made by miniz_oxide 0.9.1 at level 6. These are in-memory rates, not whole-file results, application timings or a rerun of the 84 files above.
+
+<details>
+<summary>Raw rates, input offsets and reproduction details</summary>
+
+We applied the [proposed adapter](https://github.com/rust-lang/flate2-rs/compare/5ee4f4c533cc22071f7e4284400adf6083c43dd3...3279ec599451744f4662954b7983af0ae7a51f9e) to [flate2 3ba1d3d](https://github.com/rust-lang/flate2-rs/tree/3ba1d3d360334104c4066dd228df3d2e052bfaa3) after the sirocco upgrade. Neither stock flate2 nor the unmodified PR head contains that combination.
+
+Take 131,072 bytes starting at each zero-based offset from the [Silesia files with these hashes](bench/files.json). Keep the original names in a directory containing only the excerpts.
+
+```text
+dickens    4980736    mozilla   25559040    mr         4980736
+nci       16646144    ooffice    3014656    osdb       4980736
+reymont    3276800    samba     10747904    sao        3538944
+webster   20709376    x-ray      4194304    xml        2621440
+```
+
+Build the unchanged [backends benchmark](https://github.com/rust-lang/flate2-rs/blob/3ba1d3d360334104c4066dd228df3d2e052bfaa3/benches/backends.rs) in release mode twice, without default features, once with `ferroflate,runtime_detection` and once with `sirocco,runtime_detection`. Run each binary with the excerpt directory followed by `--bench`. Use the `compress level 6, Compress` and `decompress, one decompress_vec` rows. Each process reports the best of three passes per row, with no discarded warm-up. The two other compression levels and the streaming and small-piece cases are outside this comparison.
+
+Each pair used fresh processes, reusing the locked offline builds and shared dependency cache. There was no filesystem cache flush. Timeouts were 45 seconds per process and 480 seconds per worker job. The Apple binaries were built on M1 with rustc 1.96.1 and run on M4 Pro with OS scheduling. We restarted the full Apple series after correcting a reset mismatch in the validation harness, excluding the partial run. The Ryzen used rustc 1.99.0 and guest CPU 7. Guest idle checks cannot establish Windows host idleness.
+
+Reported MB/s (decimal), in execution order by pair. F = ferroflate, S = sirocco. The first two rounds also ran controls (Z = zlib-rs, M = miniz_oxide, N = zlib-ng), which are not scored here.
+
+```text
+                 M4 Pro                 Ryzen 5 3600 (WSL2)
+           compress      decode         compress       decode
+order       F     S      F      S        F     S       F      S
+FSZMN    286.3 197.4  2066.2 2430.2    138.7  88.3  1138.2 1409.1
+NMZSF    317.0 191.4  2014.6 2315.3    136.3  88.0  1142.4 1395.8
+SF       310.1 190.1  2105.7 2294.2    138.2  88.0  1137.9 1410.4
+FS       311.9 190.4  2053.7 2286.0    137.3  87.8  1131.9 1399.1
+FS       309.0 190.3  2007.1 2306.7    138.6  87.1  1127.8 1344.4
+SF       299.9 174.4  2050.8 2424.6    139.6  88.3  1121.7 1396.0
+```
+
+SHA-256 identifiers:
+
+```text
+Cargo.lock   07a815cac8b7056d996e5408b6f7bf2c6ee89bffd1fde5840004b6fe641e09b8
+backends.rs  24f449d4727ce9487ef6d7eceed12a3233f94e8b9d654577dd826b0220b4b82e
+Apple F      e96874e21dbe44ff5a1d138e27346219d88022717ca7f31fff116531bc85bbcb
+Apple S      45baeed0de2c520b5384e846bee9b447f99d02e438b0b42bb774bbd05ae35dde
+Ryzen F      9faf58c4195610f027caa074e58baec5b062632d28ad99d9a599390eea4a8f59
+Ryzen S      3d32b1bc94f99e82c45d8c44e08856178fd141b8d35dd6a1eef9fedde140faf3
+```
+
+</details>

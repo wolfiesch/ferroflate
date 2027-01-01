@@ -9,15 +9,19 @@ Fast DEFLATE, zlib and gzip compression and decompression in safe Rust.
 - **Portable.** Builds with Rust 1.67 and without `std`. It needs no C compiler and no special CPU features.
 - **Streaming.** Input and output can come in pieces of any size.
 
-This crate is new, and the API may still change.
+This crate is new, and the API may still change. [Try a round trip](#use) or see the [proposed opt-in flate2 backend](https://github.com/rust-lang/flate2-rs/pull/602). The backend is not part of flate2 1.2.0.
 
 ## Speed
+
+[Replay the five-engine comparison](https://github.com/wolfiesch/ferroflate/blob/main/bench/README.md#trailer-replay) or [inspect the recorded results](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md#five-engine-replay). The trailer uses whole Silesia files at level 6. The 84-file figures below come from the [original release benchmark](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md).
+
+**Which version of sirocco?** The release charts and tables below use **0.4.2**. In a [separate comparison with 0.4.3](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md#sirocco-043), ferroflate compressed 12 Silesia excerpts at 1.57 to 1.63 times the speed at level 6 and wrote 0.76% fewer bytes. **Sirocco decoded faster** on both machines. The excerpts, hardware and adapter differ from the release benchmarks.
 
 ![Speed relative to miniz_oxide on 84 files. Of the four Rust engines shown, ferroflate is fastest on average at decompression and at levels 1, 6 and 9 on both machines.](https://raw.githubusercontent.com/wolfiesch/ferroflate/main/charts/speed.svg)
 
 How many times as fast ferroflate 0.2.3 is as three other Rust engines through [flate2](https://github.com/rust-lang/flate2-rs). Each speed is a geometric mean over 24 packages, 24 ZIP files and 36 PNG images. The percentages compare total output sizes.
 
-| | | miniz_oxide (flate2's default) | zlib-rs | sirocco |
+| | | miniz_oxide (flate2's default) | zlib-rs | sirocco 0.4.2 |
 |---|---|---|---|---|
 | AMD Ryzen 9 9950X3D | Decompress | 2.83x | 1.79x | 1.37x |
 |  | Compress, level 1 | 1.93x (10.5% smaller) | 1.23x (23.3% smaller) | 1.47x (0.8% smaller) |
