@@ -1,0 +1,42 @@
+diff --git a/bench/race/src/main.rs b/bench/race/src/main.rs
+index c04079b..8d6fb37 100644
+--- a/bench/race/src/main.rs
++++ b/bench/race/src/main.rs
+@@ -1,9 +1,9 @@
+ use std::{fs, hint::black_box, time::Instant};
+ 
+ #[cfg(not(feature = "libdeflate"))]
+-fn encode(input: &[u8], out: &mut [u8]) -> usize {
++fn encode(input: &[u8], out: &mut [u8], level: u8) -> usize {
+     use flate2::{Compress, Compression, FlushCompress, Status};
+-    let mut codec = Compress::new(Compression::new(6), false);
++    let mut codec = Compress::new(Compression::new(level as u32), false);
+     let status = codec.compress(input, out, FlushCompress::Finish).unwrap();
+     assert_eq!(status, Status::StreamEnd);
+     assert_eq!(codec.total_in(), input.len() as u64);
+@@ -11,13 +11,14 @@ fn encode(input: &[u8], out: &mut [u8]) -> usize {
+ }
+ 
+ #[cfg(feature = "libdeflate")]
+-fn encode(input: &[u8], out: &mut [u8]) -> usize {
++fn encode(input: &[u8], out: &mut [u8], level: u8) -> usize {
+     use libdeflater::{CompressionLvl, Compressor};
+-    let mut codec = Compressor::new(CompressionLvl::new(6).unwrap());
++    let mut codec = Compressor::new(CompressionLvl::new(level as i32).unwrap());
+     codec.deflate_compress(input, out).unwrap()
+ }
+ 
+ fn main() {
++    let level: u8 = std::env::var("LEVEL").unwrap().parse().unwrap();
+     let names: Vec<_> = std::env::args().skip(1).collect();
+     assert_eq!(names.len(), 12);
+     let inputs: Vec<_> = names.iter().map(|name| fs::read(name).unwrap()).collect();
+@@ -27,7 +28,7 @@ fn main() {
+     for (pass, times) in timings.iter_mut().enumerate() {
+         for (i, (input, out)) in inputs.iter().zip(&mut outputs).enumerate() {
+             let start = Instant::now();
+-            let n = encode(black_box(input), black_box(out));
++            let n = encode(black_box(input), black_box(out), black_box(level));
+             times[i] = start.elapsed().as_nanos();
+             if pass == 0 { sizes[i] = n; } else { assert_eq!(sizes[i], n); }
+             black_box(&out[..n]);

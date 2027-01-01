@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay the five-engine trailer comparison, or rescore its recorded passes."""
+"""Replay a recorded level comparison, or rescore its recorded passes."""
 
 import argparse
 import json
@@ -20,8 +20,12 @@ ADAPTER = "3279ec599451744f4662954b7983af0ae7a51f9e"
 
 
 def prepare(work, recording):
+    race = work / "race"
+    shutil.copytree(ROOT / "race", race, ignore=shutil.ignore_patterns("target"))
+    if "patch" in recording:
+        subprocess.run(["git", "apply", "-p3", str(ROOT / recording["patch"])], cwd=race, check=True)
     for key, path in (("harness", "src/main.rs"), ("lock", "Cargo.lock")):
-        if sha((ROOT / "race" / path).read_bytes()) != recording[key]:
+        if sha((race / path).read_bytes()) != recording[key]:
             raise SystemExit(f"race/{path} differs from the recording")
     files = [f for f in json.loads((ROOT / "files.json").read_text()) if f["path"].startswith("silesia/")]
     if {f["path"]: f["sha256"] for f in files} != recording["files"]:
@@ -39,11 +43,9 @@ def prepare(work, recording):
                                           "--dst-prefix=b/", PARENT, ADAPTER, "--", "Cargo.toml", "src"])
     subprocess.run(git + ["apply", "-"], input=patch, check=True)
 
-    race = work / "race"
-    shutil.copytree(ROOT / "race", race, ignore=shutil.ignore_patterns("target"))
     subprocess.run(["cargo", "fetch", "--locked"], cwd=race, check=True, timeout=180)
     binaries = {}
-    for name in recording["engines"]:
+    for name in dict.fromkeys(key.split(":")[0] for key in recording["engines"]):
         print("Building", name, flush=True)
         command = ["cargo", "build", "--release", "--locked", "--offline", "--no-default-features",
                    "--features", name, "--target-dir", str(work / "target"), "--message-format=json-render-diagnostics"]
@@ -67,7 +69,7 @@ def verify(folder, files, expected):
             raise SystemExit(f"{path.name}: valid stream but compressed bytes differ from the recording")
 
 
-def replay(work, recording, pin):
+def replay(work, recording, digest, pin):
     binaries = prepare(work, recording)
     files = [CORPUS / name for name in recording["files"]]
     prefix = ["taskset", "-c", str(pin)] if pin is not None else []
@@ -79,7 +81,7 @@ def replay(work, recording, pin):
         "cpu": cpu(), "system": platform.platform(), "core": pin, "orders": recording["orders"],
         "rust": subprocess.check_output(["rustc", "-vV"], text=True, cwd=work / "race"),
         "cargo": subprocess.check_output(["cargo", "-V"], text=True, cwd=work / "race").strip(),
-        "runner": sha(Path(__file__).read_bytes()), "recording": sha((ROOT / "five-engine.json").read_bytes()),
+        "runner": sha(Path(__file__).read_bytes()), "recording": digest,
         "binary_sha256": binaries, "timeout": recording["timeout"],
         "adapter": f"{FLATE2} + {PARENT}...{ADAPTER}",
         "harness": recording["harness"], "lock": recording["lock"],
@@ -87,7 +89,7 @@ def replay(work, recording, pin):
         "warmup": recording["warmup"], "files": recording["files"],
     }
     (run / "environment.json").write_text(json.dumps(info, indent=2) + "\n")
-    samples = {name: [] for name in binaries}
+    samples = {name: [] for name in recording["engines"]}
     with (run / "samples.jsonl").open("w") as log:
         for i, order in enumerate(recording["orders"], 1):
             for name in order:
@@ -95,8 +97,10 @@ def replay(work, recording, pin):
                 out = work / "out"
                 out.mkdir()
                 load = os.getloadavg()[0]
-                command = prefix + [str(work / name), *map(str, files)]
-                warm, ns = json.loads(subprocess.check_output(command, cwd=work, timeout=recording["timeout"]))
+                engine, _, level = name.partition(":")
+                command = prefix + [str(work / engine), *map(str, files)]
+                warm, ns = json.loads(subprocess.check_output(command, cwd=work, timeout=recording["timeout"],
+                                                              env={**os.environ, "LEVEL": level}))
                 verify(out, files, recording["engines"][name]["outputs"])
                 shutil.rmtree(out)
                 row = {"round": i, "engine": name, "load": load, "warm": warm, "ns": ns,
@@ -107,38 +111,43 @@ def replay(work, recording, pin):
     return samples
 
 
-def summarize(engines, samples):
+def summarize(recording, samples):
     rows = []
-    for name, engine in engines.items():
+    rounds = list(range(1, len(recording["orders"]) + 1))
+    for name, engine in recording["engines"].items():
         runs = samples[name]
-        if ([r["round"] for r in runs] != [1, 2, 3, 4, 5] or len(engine["outputs"]) != 12
+        if ([r["round"] for r in runs] != rounds or len(engine["outputs"]) != 12
                 or any(len(r["ns"]) != 12 or min(r["ns"]) <= 0 for r in runs)):
             raise SystemExit(f"Incomplete results for {name}")
         seconds = statistics.median(sum(r["ns"]) for r in runs) / 1e9
-        rows.append((seconds, name, sum(n for n, _ in engine["outputs"])))
-    print("Engine                 Median seconds    Output bytes")
-    for seconds, name, size in sorted(rows):
-        print(f"{name + ' ' + engines[name]['version']:<22} {seconds:14.3f} {size:15,}")
+        codec, _, level = name.partition(":")
+        label = f"{codec} {engine['version']}" + (f" level {level}" if level else "")
+        rows.append((seconds, label, sum(n for n, _ in engine["outputs"])))
+    print(f"{'Engine':<24} Median seconds    Output bytes")
+    for seconds, label, size in sorted(rows):
+        print(f"{label:<24} {seconds:14.3f} {size:15,}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--recorded", action="store_true", help="score the recording without running the engines")
+    parser.add_argument("--matched-size", action="store_true",
+                        help="compare ferroflate with libdeflate at levels that write similar sizes")
     args = parser.parse_args()
-    recording = json.loads((ROOT / "five-engine.json").read_text())
-    engines = recording["engines"]
+    data = (ROOT / ("matched-size.json" if args.matched_size else "five-engine.json")).read_bytes()
+    recording = json.loads(data)
     if args.recorded:
         print("Recorded results:", recording["cpu"])
-        samples = {name: engine["runs"] for name, engine in engines.items()}
+        samples = {name: engine["runs"] for name, engine in recording["engines"].items()}
     else:
         pin = os.environ.get("BENCH_CPU")
         if pin is not None and (not pin.isdecimal() or not hasattr(os, "sched_getaffinity")
                                 or int(pin) not in os.sched_getaffinity(0)):
             parser.error("BENCH_CPU must name an available Linux CPU")
         with tempfile.TemporaryDirectory() as tmp:
-            samples = replay(Path(tmp), recording, pin)
+            samples = replay(Path(tmp), recording, sha(data), pin)
         print("Local results:", cpu())
-    summarize(engines, samples)
+    summarize(recording, samples)
 
 
 if __name__ == "__main__":
