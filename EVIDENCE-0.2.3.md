@@ -353,6 +353,8 @@ These lists use unrounded ratios. They include a row when either speed ratio is 
 
 ## Five-engine replay
 
+[Run the comparison or score the recorded timings](bench/README.md#trailer-replay). The public runner replaces the original machine-specific setup. It uses the same Rust harness, lockfile, adapter revisions and file order. The `runner` hash in the recording identifies the original orchestration script, not the portable one.
+
 Each engine compressed the [same 12 whole Silesia files](bench/files.json), 211,938,580 bytes in all, at level 6 using raw DEFLATE. Levels are settings within each engine, not a guarantee of equal output sizes. This measures compression on one CPU, not decompression, disk throughput or application startup.
 
 | Engine | Median time, seconds | Output, bytes |

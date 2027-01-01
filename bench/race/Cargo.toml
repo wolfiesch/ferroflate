@@ -1,0 +1,18 @@
+[package]
+name = "race"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+ferroflate = ["dep:flate2", "flate2/ferroflate"]
+sirocco = ["dep:flate2", "flate2/sirocco"]
+miniz_oxide = ["dep:flate2", "flate2/rust_backend"]
+zlib-rs = ["dep:flate2", "flate2/zlib-rs"]
+libdeflate = ["dep:libdeflater"]
+
+[dependencies]
+flate2 = { path = "../adapter", default-features = false, features = ["runtime_detection"], optional = true }
+libdeflater = {version = "=1.27.1", optional = true}
+
+[workspace]

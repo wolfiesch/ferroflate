@@ -62,8 +62,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def download():
-    files = json.loads((ROOT / "files.json").read_text())
+def download(files):
     missing = collections.defaultdict(list)
     for f in files:
         path = CORPUS / f["path"]
@@ -272,7 +271,7 @@ def main():
     parser.add_argument("--max-load", type=float, default=math.inf,
                         help="before each process, wait up to a minute for the load average to drop to this")
     args = parser.parse_args()
-    download()
+    download(json.loads((ROOT / "files.json").read_text()))
     fetch_flate2()
     run = args.resume or ROOT / "results" / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{platform.machine()}"
     run.mkdir(parents=True, exist_ok=True)
@@ -290,4 +289,5 @@ def main():
     summarize(run)
 
 
-main()
+if __name__ == "__main__":
+    main()
