@@ -75,7 +75,7 @@ pub(crate) fn deflate(
         }
         let (least, key) = if dear { (3, 5) } else { (4, 7) };
         let ahead = (stop + MAX_MATCH).min(n - 8);
-        links.add(
+        links.add_lazy(
             [&mut *long_links, &mut *short_links],
             data,
             linked,

@@ -5,7 +5,7 @@ Fast DEFLATE, zlib and gzip compression and decompression in safe Rust.
 [![crates.io](https://img.shields.io/crates/v/ferroflate.svg)](https://crates.io/crates/ferroflate) [![docs.rs](https://img.shields.io/docsrs/ferroflate)](https://docs.rs/ferroflate) [![License: MIT AND BSD-3-Clause](https://img.shields.io/crates/l/ferroflate.svg)](#license)
 
 - **Fast.** On 84 files, ferroflate decompresses 2.8 to 3.0 times as fast as miniz_oxide, flate2's default engine. At level 6 it compresses 3.7 to 4.3 times as fast and writes 0.1% more bytes in total.
-- **Safe.** The library forbids `unsafe` code. Its two dependencies, `simd-adler32` and `crc32fast`, use some for the zlib and gzip checksums.
+- **Safe.** The library forbids `unsafe` code. Its three dependencies use some: `simd-adler32` and `crc32fast` for the zlib and gzip checksums, and `bytemuck` to store match links faster on ARM.
 - **Portable.** Builds with Rust 1.67 and without `std`. It needs no C compiler and no special CPU features.
 - **Streaming.** Input and output can come in pieces of any size.
 

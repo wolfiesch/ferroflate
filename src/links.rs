@@ -62,18 +62,57 @@ impl Links {
         }
         let (mask, factors) = (self.mask, keys.map(hash_factor));
         match self.head_len {
-            4_096 => add_rows::<4_096, CHAINS>(tables, mask, data, from, to, factors),
-            16_384 => add_rows::<16_384, CHAINS>(tables, mask, data, from, to, factors),
-            32_768 => add_rows::<32_768, CHAINS>(tables, mask, data, from, to, factors),
-            65_536 => add_rows::<65_536, CHAINS>(tables, mask, data, from, to, factors),
-            _ => add_rows::<131_072, CHAINS>(tables, mask, data, from, to, factors),
+            4_096 => add_rows::<4_096, CHAINS, 0>(tables, mask, data, from, to, factors),
+            16_384 => add_rows::<16_384, CHAINS, 0>(tables, mask, data, from, to, factors),
+            32_768 => add_rows::<32_768, CHAINS, 0>(tables, mask, data, from, to, factors),
+            65_536 => add_rows::<65_536, CHAINS, 0>(tables, mask, data, from, to, factors),
+            _ => add_rows::<131_072, CHAINS, 0>(tables, mask, data, from, to, factors),
+        }
+        self.next = to;
+    }
+
+    /// `add` for the key pairs of levels 4 to 6: one multiply serves both tables.
+    pub(crate) fn add_lazy(
+        &mut self,
+        tables: [&mut [u16]; 2],
+        data: &[u8],
+        from: usize,
+        to: usize,
+        keys: [u32; 2],
+    ) {
+        if to <= from || to + 8 > data.len() {
+            return;
+        }
+        let factors = keys.map(hash_factor);
+        match (self.head_len, keys) {
+            (4_096, [5, 3]) => add_rows::<4_096, 2, 5>(tables, self.mask, data, from, to, factors),
+            (4_096, [7, 4]) => add_rows::<4_096, 2, 7>(tables, self.mask, data, from, to, factors),
+            (16_384, [5, 3]) => {
+                add_rows::<16_384, 2, 5>(tables, self.mask, data, from, to, factors)
+            }
+            (16_384, [7, 4]) => {
+                add_rows::<16_384, 2, 7>(tables, self.mask, data, from, to, factors)
+            }
+            (32_768, [5, 3]) => {
+                add_rows::<32_768, 2, 5>(tables, self.mask, data, from, to, factors)
+            }
+            (32_768, [7, 4]) => {
+                add_rows::<32_768, 2, 7>(tables, self.mask, data, from, to, factors)
+            }
+            (65_536, [5, 3]) => {
+                add_rows::<65_536, 2, 5>(tables, self.mask, data, from, to, factors)
+            }
+            (65_536, [7, 4]) => {
+                add_rows::<65_536, 2, 7>(tables, self.mask, data, from, to, factors)
+            }
+            _ => return self.add(tables, data, from, to, keys),
         }
         self.next = to;
     }
 }
 
 /// `HEADS` is a power of two, so masking an index with `HEADS - 1` removes its bounds check.
-fn add_rows<const HEADS: usize, const CHAINS: usize>(
+fn add_rows<const HEADS: usize, const CHAINS: usize, const KEY: u32>(
     tables: [&mut [u16]; CHAINS],
     mask: usize,
     data: &[u8],
@@ -118,13 +157,61 @@ fn add_rows<const HEADS: usize, const CHAINS: usize>(
                 let (heads, earlier) = tables.next().unwrap();
                 (heads, earlier[place..].leading_mut::<RUN_CHECK>().unwrap())
             });
-            for (k, word) in (0..RUN_CHECK).zip(bytes[done..stop + 7].windows(8)) {
-                let word = load_u64(word, 0);
-                for ((heads, links), factor) in chains.iter_mut().zip(factors) {
-                    let hash = word.wrapping_mul(factor) >> shift;
-                    let head = &mut heads[hash as usize & (HEADS - 1)];
-                    links[k] = *head;
-                    *head = position.wrapping_add(k as u16);
+            let input = &bytes[done..stop + 7];
+            if KEY == 0 {
+                for (k, word) in (0..RUN_CHECK).zip(input.windows(8)) {
+                    let word = load_u64(word, 0);
+                    for ((heads, links), factor) in chains.iter_mut().zip(factors) {
+                        let hash = word.wrapping_mul(factor) >> shift;
+                        let head = &mut heads[hash as usize & (HEADS - 1)];
+                        links[k] = *head;
+                        *head = position.wrapping_add(k as u16);
+                    }
+                }
+            } else {
+                let [(lh, ll), (sh, sl)] = &mut chains[..] else {
+                    unreachable!()
+                };
+                let mut insert = |word: u64, k: usize| {
+                    let product = word.wrapping_mul(hash_factor(8));
+                    let short = if KEY == 7 { 4 } else { 3 };
+                    let a = product >> (8 * KEY - HEADS.trailing_zeros());
+                    let b = product >> (8 * short - HEADS.trailing_zeros());
+                    let pos = position.wrapping_add(k as u16);
+                    // Head replacements must stay in input order, even within one group.
+                    let long = core::mem::replace(&mut lh[a as usize & (HEADS - 1)], pos);
+                    let short = core::mem::replace(&mut sh[b as usize & (HEADS - 1)], pos);
+                    (long, short)
+                };
+                for (g, window) in (0..RUN_CHECK / 4).zip(input.windows(11).step_by(4)) {
+                    let k = g * 4;
+                    // AArch64 gains from storing four links at once. On Zen 5, storing each link
+                    // right away is faster than holding all eight until the group ends.
+                    if cfg!(target_arch = "aarch64") {
+                        let a = insert(load_u64(window, 0), k);
+                        let b = insert(load_u64(window, 1), k + 1);
+                        let c = insert(load_u64(window, 2), k + 2);
+                        let d = insert(load_u64(window, 3), k + 3);
+                        let store = |dst: &mut [u16; RUN_CHECK], a: u16, b: u16, c: u16, d: u16| {
+                            let packed = u64::from(a.to_le())
+                                | (u64::from(b.to_le()) << 16)
+                                | (u64::from(c.to_le()) << 32)
+                                | (u64::from(d.to_le()) << 48);
+                            bytemuck::cast_slice_mut::<u16, u8>(&mut dst[k..k + 4])
+                                .copy_from_slice(&packed.to_le_bytes());
+                        };
+                        store(ll, a.0, b.0, c.0, d.0);
+                        store(sl, a.1, b.1, c.1, d.1);
+                    } else {
+                        (ll[k], sl[k]) = insert(load_u64(window, 0), k);
+                        (ll[k + 1], sl[k + 1]) = insert(load_u64(window, 1), k + 1);
+                        (ll[k + 2], sl[k + 2]) = insert(load_u64(window, 2), k + 2);
+                        (ll[k + 3], sl[k + 3]) = insert(load_u64(window, 3), k + 3);
+                    }
+                }
+                let grouped = (stop - done) & !3;
+                for (k, word) in (grouped..RUN_CHECK).zip(input[grouped..].windows(8)) {
+                    (ll[k], sl[k]) = insert(load_u64(word, 0), k);
                 }
             }
             done = stop;
