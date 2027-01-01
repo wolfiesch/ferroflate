@@ -18,8 +18,8 @@ fn run(folder: &TempDir, arguments: &[&str]) -> Output {
         .unwrap()
 }
 
-/// Runs with `input` at standard input, and expects the given exit code.
-fn pipe(arguments: &[&str], input: &[u8], code: i32) -> Vec<u8> {
+/// Runs with `input` at standard input.
+fn feed(arguments: &[&str], input: &[u8]) -> Output {
     let mut child = Command::new(PROGRAM)
         .args(arguments)
         .stdin(Stdio::piped())
@@ -33,7 +33,13 @@ fn pipe(arguments: &[&str], input: &[u8], code: i32) -> Vec<u8> {
     let feed = std::thread::spawn(move || drop(stdin.write_all(&input)));
     let output = child.wait_with_output().unwrap();
     feed.join().unwrap();
-    let message = String::from_utf8_lossy(&output.stderr);
+    output
+}
+
+/// Runs with `input` at standard input, and expects the given exit code.
+fn pipe(arguments: &[&str], input: &[u8], code: i32) -> Vec<u8> {
+    let output = feed(arguments, input);
+    let message = messages(&output);
     assert_eq!(output.status.code(), Some(code), "{arguments:?}: {message}");
     output.stdout
 }
@@ -190,6 +196,181 @@ fn reads_several_members_then_padding_or_garbage() {
     assert!(pipe(&["-d"], &with(b"\x1f\x8b"), 1) == both);
 }
 
+const OVER_LIMIT: &str = "output exceeds the --max-output limit";
+
+#[test]
+fn max_output_is_exact_for_all_members_together() {
+    let (a, b) = (sample(600_000), vec![0; 300_000]);
+    let both = [&a[..], &b].concat();
+    let length = both.len();
+    for level in ["-0", "-1", "-9"] {
+        let empty = pipe(&[level], b"", 0);
+        let members = [pipe(&[level], &a, 0), pipe(&[level], &b, 0), empty].concat();
+        // Around the buffer size, the end of the first member and the end of the file.
+        let limits = [
+            0,
+            1,
+            (256 << 10) - 1,
+            256 << 10,
+            (256 << 10) + 1,
+            a.len() - 1,
+            a.len(),
+            a.len() + 1,
+            length - 1,
+            length,
+            length + 1,
+        ];
+        for limit in limits {
+            let option = format!("--max-output={limit}");
+            let fits = length <= limit;
+            for flags in [&["-d", "-p1"][..], &["-d", "-p2"], &["-t"], &["-l"]] {
+                let case = format!("{level} {option} {flags:?}");
+                let output = feed(&[flags, &[option.as_str()]].concat(), &members);
+                assert_eq!(output.status.code(), Some(i32::from(!fits)), "{case}");
+                assert_eq!(messages(&output).contains(OVER_LIMIT), !fits, "{case}");
+                match flags[0] {
+                    "-d" => assert!(output.stdout == both[..limit.min(length)], "{case}"),
+                    "-t" => assert!(output.stdout.is_empty(), "{case}"),
+                    // There is no size to show for a file that was not read to its end.
+                    _ => assert_eq!(output.stdout.is_empty(), !fits, "{case}"),
+                }
+            }
+        }
+        // What follows the last member is not output.
+        let exact = ["-d", "--max-output", &length.to_string()];
+        assert!(pipe(&exact, &[&members[..], &[0; 600_000]].concat(), 0) == both);
+        assert!(pipe(&exact, &[&members[..], b"garbage"].concat(), 2) == both);
+    }
+    let empty = pipe(&[], b"", 0);
+    assert!(pipe(&["-d", "--max-output", "0"], &empty, 0).is_empty());
+    let most = u64::MAX.to_string();
+    let file = pipe(&[], &both, 0);
+    assert!(pipe(&["-d", "--max-output", &most], &file, 0) == both);
+}
+
+#[test]
+fn damage_is_still_found_at_the_output_limit() {
+    let data = sample(500_000);
+    let good = pipe(&[], &data, 0);
+    let mut flipped = good.clone();
+    let at = flipped.len() - 6;
+    flipped[at] ^= 1;
+    let exact = data.len().to_string();
+    for (file, message) in [
+        (&good[..good.len() - 1], "unexpected end of file"),
+        (&good[..good.len() - 8], "unexpected end of file"),
+        (&flipped, "checksum error"),
+    ] {
+        for (limit, message) in [(exact.as_str(), message), ("499999", OVER_LIMIT)] {
+            for mode in ["-d", "-t"] {
+                let output = feed(&[mode, "--max-output", limit], file);
+                assert_eq!(output.status.code(), Some(1));
+                assert!(messages(&output).contains(message), "{}", messages(&output));
+            }
+        }
+    }
+}
+
+#[test]
+fn files_over_the_output_limit_change_nothing() {
+    let folder = tempdir().unwrap();
+    let data = sample(700_000);
+    let file = pipe(&[], &data, 0);
+    for threads in ["-p1", "-p2"] {
+        for limit in ["0", "5", "699999"] {
+            write(&folder, "a.gz", &file);
+            for previous in [false, true] {
+                if previous {
+                    write(&folder, "a", b"previous output");
+                }
+                let output = run(&folder, &["-df", threads, "--max-output", limit, "a.gz"]);
+                assert_eq!(output.status.code(), Some(1));
+                assert!(messages(&output).contains(OVER_LIMIT));
+                assert!(read(&folder, "a.gz") == file);
+                assert_eq!(exists(&folder, "a"), previous);
+                if previous {
+                    assert_eq!(read(&folder, "a"), b"previous output");
+                }
+                // No temporary file is left either.
+                let count = fs::read_dir(folder.path()).unwrap().count();
+                assert_eq!(count, 1 + usize::from(previous));
+            }
+            // It works again with enough room.
+            let output = run(&folder, &["-df", threads, "--max-output=700000", "a.gz"]);
+            assert!(output.status.success(), "{}", messages(&output));
+            assert!(read(&folder, "a") == data && !exists(&folder, "a.gz"));
+            fs::remove_file(folder.path().join("a")).unwrap();
+        }
+    }
+}
+
+#[test]
+fn each_file_has_its_own_output_limit() {
+    let folder = tempdir().unwrap();
+    let names = ["1.gz", "2.gz", "3.gz"];
+    for (name, length) in names.into_iter().zip([10, 11, 10]) {
+        write(&folder, name, &pipe(&[], &sample(length), 0));
+    }
+    let limited = |flag| run(&folder, &[&[flag, "--max-output=10"][..], &names].concat());
+
+    let output = limited("-dc");
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.stdout, sample(10).repeat(3));
+    let output = limited("-t");
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(messages(&output).matches(OVER_LIMIT).count(), 1);
+    assert!(messages(&output).contains("2.gz: "));
+
+    assert_eq!(limited("-d").status.code(), Some(1));
+    assert!(read(&folder, "1") == sample(10) && read(&folder, "3") == sample(10));
+    assert!(!exists(&folder, "1.gz") && !exists(&folder, "3.gz"));
+    assert!(exists(&folder, "2.gz") && !exists(&folder, "2"));
+}
+
+#[test]
+fn the_output_limit_covers_input_that_is_passed_on() {
+    let data = sample(600_000);
+    for limit in [0, 1, 256 << 10, 599_999, 600_000, 600_001] {
+        let fits = data.len() <= limit;
+        let output = feed(&["-cdf", "--max-output", &limit.to_string()], &data);
+        assert_eq!(output.status.code(), Some(i32::from(!fits)), "{limit}");
+        assert_eq!(messages(&output).contains(OVER_LIMIT), !fits, "{limit}");
+        assert!(output.stdout == data[..limit.min(data.len())], "{limit}");
+    }
+    assert!(pipe(&["-cdf"], &data, 0) == data);
+}
+
+#[test]
+fn refuses_unusable_output_limits() {
+    let folder = tempdir().unwrap();
+    let file = pipe(&[], b"data", 0);
+    write(&folder, "a.gz", &file);
+    write(&folder, "b", b"data");
+    for (arguments, message) in [
+        (&["-d", "a.gz", "--max-output="][..], "number of bytes"),
+        (&["-d", "a.gz", "--max-output", "-1"], "number of bytes"),
+        (&["-d", "a.gz", "--max-output=+9"], "number of bytes"),
+        (&["-d", "a.gz", "--max-output", "9K"], "number of bytes"),
+        (&["-d", "a.gz", "--max-output=0x9"], "number of bytes"),
+        (&["-d", "a.gz", "--max-output=9.0"], "number of bytes"),
+        // One more than fits in 64 bits.
+        (
+            &["-d", "a.gz", "--max-output=18446744073709551616"],
+            "number of bytes",
+        ),
+        (&["-d", "a.gz", "--max-output"], "missing argument"),
+        (&["--max-output", "9", "b"], "needs -d, -t or -l"),
+        (&["-c", "--max-output=9", "b"], "needs -d, -t or -l"),
+    ] {
+        let output = run(&folder, arguments);
+        assert_eq!(output.status.code(), Some(1), "{arguments:?}");
+        assert!(messages(&output).contains(message), "{}", messages(&output));
+        assert!(output.stdout.is_empty());
+        assert!(read(&folder, "a.gz") == file && read(&folder, "b") == b"data");
+        assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 2);
+    }
+}
+
 #[test]
 fn a_stored_name_cannot_leave_the_folder() {
     let folder = tempdir().unwrap();
@@ -301,6 +482,7 @@ fn leaves_links_alone_and_answers_to_the_usual_names() {
         output.stdout
     };
     assert_eq!(called("zcat", &["a.gz"]), b"data");
+    assert_eq!(called("wzcat", &["--max-output=4", "a.gz"]), b"data");
     assert!(exists(&folder, "a.gz"));
     // With -f, zcat passes on what is not compressed.
     write(&folder, "plain", b"as is");

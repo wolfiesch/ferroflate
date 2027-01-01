@@ -29,6 +29,7 @@ standard input goes to standard output.
       --fast, --best    the same as -1 and -9
       --level N         the same as -N, but up to 10: smallest and very slow
       --blocksize N     compress in blocks of N KiB (default: 512)
+      --max-output N    with -d, -t or -l, fail if a file holds more than N bytes
       --synchronous     have the output on disk before removing the input
   -h, --help            print this help
   -V, --version         print the version
@@ -58,6 +59,8 @@ pub struct Options {
     pub threads: usize,
     /// In bytes.
     pub block: usize,
+    /// The most bytes that one input may decompress to.
+    pub max_output: Option<u64>,
     pub files: Vec<PathBuf>,
 }
 
@@ -76,6 +79,7 @@ pub fn parse() -> Result<Options, lexopt::Error> {
         level: 6,
         threads: 0,
         block: 512 << 10,
+        max_output: None,
         files: Vec::new(),
     };
     let mut arguments = lexopt::Parser::from_env();
@@ -134,6 +138,21 @@ pub fn parse() -> Result<Options, lexopt::Error> {
                 }
                 options.block = size << 10;
             }
+            Long("max-output") => {
+                let size = arguments.value()?.string()?;
+                // Parsing alone would allow a plus sign.
+                let digits = size.bytes().all(|byte| byte.is_ascii_digit());
+                match size.parse() {
+                    Ok(size) if digits => options.max_output = Some(size),
+                    _ => {
+                        let most = u64::MAX;
+                        return Err(format!(
+                            "--max-output must be a number of bytes from 0 to {most}, not `{size}`"
+                        )
+                        .into());
+                    }
+                }
+            }
             Long("synchronous") => options.synchronous = true,
             Short('h') | Long("help") => {
                 print!("{HELP}");
@@ -146,6 +165,9 @@ pub fn parse() -> Result<Options, lexopt::Error> {
             Value(file) => options.files.push(file.into()),
             _ => return Err(argument.unexpected()),
         }
+    }
+    if options.max_output.is_some() && options.mode == Mode::Compress {
+        return Err("--max-output needs -d, -t or -l".into());
     }
     if options.files.is_empty() {
         options.files.push("-".into());

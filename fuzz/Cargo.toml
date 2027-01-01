@@ -40,6 +40,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "large"
+path = "fuzz_targets/large.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "gzip"
 path = "fuzz_targets/gzip.rs"
 test = false
@@ -70,6 +77,27 @@ bench = false
 [[bin]]
 name = "same"
 path = "fuzz_targets/same.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "limits"
+path = "fuzz_targets/limits.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "read"
+path = "fuzz_targets/read.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "write"
+path = "fuzz_targets/write.rs"
 test = false
 doc = false
 bench = false

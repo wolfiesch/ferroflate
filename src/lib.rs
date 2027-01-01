@@ -10,6 +10,8 @@
 //! // One call:
 //! let stream = ferroflate::deflate(&data, 6);
 //! assert!(stream.len() < data.len() / 20);
+//! let back = ferroflate::undeflate(&stream, 16 * 1024).unwrap();
+//! assert_eq!(back, data);
 //!
 //! // Many inputs: reuse the tables and append to your own buffer.
 //! let mut encoder = ferroflate::Deflater::new();
@@ -20,8 +22,15 @@
 //! }
 //! ```
 //!
-//! For streaming, see [`Encoder`], [`inflate::Inflater`] and [`gzip::Decoder`]. Each call can use
-//! new buffers. To compress one input on several threads, see [`Deflater::deflate_part`].
+//! For a complete stream, [`undeflate`], [`unzlib`] and [`gunzip`] take a limit in decompressed
+//! bytes. To decompress into your own buffer instead of a new `Vec`, use [`undeflate_into`],
+//! [`unzlib_into`] or [`gunzip_into`]. For untrusted input in pieces, use [`LimitedInflater`] or
+//! [`LimitedGzipDecoder`].
+//!
+//! For streaming without a limit, see [`Encoder`], [`inflate::Inflater`] and [`gzip::Decoder`].
+//! Each call can use new buffers. With the default `std` feature, use `read` or `bufread` to
+//! decompress with an optional output limit, and `write` to compress into a sink. To compress
+//! one input on several threads, see [`Deflater::deflate_part`].
 //!
 //! The lazy search follows libdeflate and the planner follows Zstandard. `THIRD-PARTY-NOTICES.md`
 //! holds all three licences.
@@ -32,22 +41,33 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
+#[cfg(feature = "std")]
+pub mod bufread;
 mod common;
 mod fast;
 pub mod gzip;
 mod huff;
 pub mod inflate;
 mod lazy;
+mod limited;
 mod links;
 mod plan;
+#[cfg(feature = "std")]
+pub mod read;
 mod small;
 mod stream;
 mod tokens;
 mod two;
+#[cfg(feature = "std")]
+pub mod write;
 
 use alloc::{vec, vec::Vec};
 use common::BitWriter;
 use core::ops::Range;
+pub use limited::{
+    gunzip, gunzip_into, undeflate, undeflate_into, unzlib, unzlib_into, DecompressError,
+    LimitedGzipDecoder, LimitedInflater,
+};
 pub use stream::{Encoder, Flush, Progress};
 
 /// Reusable compression tables. Output never depends on what an earlier call left behind, so one
@@ -233,6 +253,20 @@ pub(crate) struct Scratch {
 }
 
 impl Scratch {
+    #[cfg(feature = "std")]
+    fn capacity_bytes(&self) -> usize {
+        fn bytes<T>(v: &Vec<T>) -> usize {
+            v.capacity() * core::mem::size_of::<T>()
+        }
+        bytes(&self.links)
+            + bytes(&self.short_links)
+            + bytes(&self.slab)
+            + bytes(&self.entries)
+            + bytes(&self.table)
+            + bytes(&self.steps)
+            + bytes(&self.window)
+    }
+
     /// Where adapting starts: `first`, or in a later chunk of a stream, where the last one ended.
     pub(crate) fn learned(&self, first: u8) -> u8 {
         self.learned.filter(|_| self.prefix > 0).unwrap_or(first)

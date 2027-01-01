@@ -8,6 +8,89 @@ python3 bench.py
 
 You need Python 3.9, Rust 1.95, git, curl, a C compiler and CMake. The first run downloads about 260 MB of files and checks each one against its SHA-256. Five rounds are the default; `--rounds 15` gives steadier numbers. If you stop a run, continue it with `--resume results/NAME`.
 
+## Check compatibility without running benchmarks
+
+From `bench/`, run `downstream/check.sh` to compare ferroflate and miniz_oxide using the same patched flate2. It prepares `flate2/` if needed. Pass `zlib-rs` or `sirocco` to check those engines too.
+
+- **maybenot 2.2.2:** machines load across backends, but `Machine::name()` depends on the compressed representation. Keep the same encoder if other systems use those names as identifiers.
+- **yawc 0.5.0:** sending an empty message after another message with context takeover can stall. Repeating a completed sync flush need not produce another marker. The test shows how a caller can send a single zero byte for an empty message at a byte boundary and stop on a call that makes no progress.
+
+For WebSocket `permessage-deflate`, run `cargo test --locked --release --manifest-path websocket/Cargo.toml` against C zlib. After preparing `flate2/`, repeat with `websocket/adapter/Cargo.toml` for the adapter. These checks cover both directions, with and without context takeover. The encoder can use the full 32 KiB window. Don't negotiate a smaller outgoing window unless you also limit the history.
+
+## Compare two ferroflate checkouts
+
+From `bench/` in a POSIX shell, point the last argument at a directory of input files:
+
+```sh
+python3 compare.py ../../baseline .. corpus/silesia --level 6 --rounds 6 --reps 3
+```
+
+Replace `../../baseline` with the other checkout. The driver snapshots both trees including
+uncommitted library edits, uses the same locked benchmark dependencies and builds each in a
+fresh release target directory. It reads regular files directly in the input directory,
+skipping symlinks. Use trusted local trees and a quiet machine. On Linux `BENCH_CPU` pins
+each probe to one CPU.
+
+`results/compare-*/comparison.tsv` has one row per file and mode. `summary.txt` lists the
+largest changes. Positive deltas mean more bytes, time or memory. `--fail-on-regression`
+exits 1 for any increase in compressed size, allocation count, peak or retained heap, or
+a slowdown outside the control band. A failed measurement exits 2. Use `--out` to name a
+new results directory. Keep the raw samples, environment, binaries and completion record
+together. Incomplete runs are not scored.
+
+- The probe times in-memory zlib compression, including checksums. Fresh calls replace the
+  encoder and output vector. Reused calls repeat the same input with a cleared vector
+  and the same encoder. Each mode starts with one warmup, recorded separately
+  and excluded from scoring.
+  These are warm-process measurements, not application startup times.
+- Each six rounds use all orders of the baseline, candidate and another invocation of
+  the **same baseline binary**. Time change is the median paired log ratio converted to
+  a percentage. A direction must beat both baseline runs by more than the largest
+  absolute control log ratio in a majority of rounds. `unclear` is not proof of parity.
+- Separate instrumented binaries count allocations and peak live heap bytes for one call.
+  Peak includes previously retained encoder and output capacity. Retained bytes are live
+  after the call, excluding the input, stack and process overhead. The allocator counts
+  a reallocation as a new allocation with both buffers briefly live. Python zlib checks
+  the output, and the timed binaries must agree on length and fingerprint with
+  the memory probe.
+
+### Decoding
+
+Add `--decode` to compare `inflate::Inflater` on the same original, uncompressed files:
+
+```sh
+python3 compare.py ../../baseline .. corpus/silesia --decode
+python3 compare.py ../../baseline .. small-files --decode --raw --input-size 16 --output-size 4096 --reps 20000
+```
+
+`--output-size N` gives every call room for exactly N bytes, even when less output is left.
+The default, 0, offers room for exactly the whole output at once. `--input-size N` feeds the
+stream in pieces of N bytes: each call gets what is left of the current piece, and the next
+piece only once that is consumed. The default, 0, offers all remaining input on every call.
+
+- Before any build, Python zlib compresses each file once at `--level` (0 to 9), as zlib or
+  with `--raw` as raw DEFLATE, and checks that it can restore the file. Both checkouts decode
+  those bytes. `environment.json` has the zlib version, level, format and the size and
+  SHA-256 of every stream.
+- Fresh calls time a new inflater, decoding and dropping the previous inflater. Reused calls
+  time `reset` and decoding with the same inflater. Files run one after another in one
+  process, with `--reps` passes each over buffers loaded beforehand. The calling loop and its
+  checks are timed too, which matters most with sizes of a few bytes.
+- `shortest_sample_ns` is the shortest timing of a file and mode in any round, over all its
+  reps. The summary counts those under 1 ms. Run small files separately with more reps.
+- The caller's output buffer is allocated once per file, outside the timed and counted
+  parts. It holds the whole output plus N spare bytes, and calls write to successive places
+  in it. `caller_buffer_bytes` and `call_output_bytes` give both sizes. `input_bytes` is the
+  stream's size and `output_bytes` the original's. The allocation, peak
+  and retained columns cover only the inflater's heap, and `inline` is the size of the
+  `Inflater` value itself. An increase in any of them counts as a regression.
+- Python compares the decoded files with the originals byte for byte. The buffer is spoiled
+  between checked passes, so stale output cannot pass. Every pass must consume the whole
+  stream, write the exact length and make progress on each call. The allocation probe also
+  makes an untimed pass that offers no input while `can_read_without_input` is true, withholds
+  the last byte, and puts unrelated bytes after the stream, which must be left unread. A
+  failed check or a process over 120 seconds ends the run with exit code 2.
+
 ## Trailer replay
 
 This is a separate benchmark from `bench.py`. To recalculate the [trailer table](../EVIDENCE-0.2.3.md#five-engine-replay) from [the recording](five-engine.json) without downloading or building anything, run this from the repository root (bash or zsh, Python 3.9 or newer):

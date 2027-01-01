@@ -1,6 +1,6 @@
 [package]
 name = "ferroflate"
-version = "0.2.3"
+version = "0.2.4"
 description = "Fast DEFLATE, zlib and gzip compression and decompression in safe Rust."
 edition = "2021"
 rust-version = "1.67"
@@ -12,10 +12,11 @@ include = ["/src", "/tests", "/LICENSE", "/THIRD-PARTY-NOTICES.md", "/README.md"
 
 [features]
 default = ["std"]
-# Picks the fastest checksums at run time and implements `std::error::Error`.
+# Enables Read and Write adapters, std::error::Error and run-time checksum selection.
 std = ["crc32fast/std", "simd-adler32/std"]
 
 [dependencies]
+bytemuck = { version = "1", default-features = false }
 crc32fast = { version = "1.5", default-features = false }
 simd-adler32 = { version = "0.3", default-features = false }
 

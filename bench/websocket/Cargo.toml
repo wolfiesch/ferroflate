@@ -1,0 +1,12 @@
+[package]
+name = "websocket-interop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ferroflate = { path = "../.." }
+# The bundled C sources, never a system library or zlib-ng.
+libz-sys = { version = "=1.1.33", default-features = false, features = ["libc", "static", "stock-zlib"] }
+
+[workspace]

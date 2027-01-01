@@ -1,0 +1,15 @@
+[package]
+name = "websocket-adapter"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# ../../flate2 is the checkout that bench.py patches.
+[dev-dependencies]
+flate2 = { path = "../../flate2", default-features = false, features = ["ferroflate", "runtime_detection"] }
+websocket-interop = { path = ".." }
+
+[[test]]
+name = "adapter"
+
+[workspace]

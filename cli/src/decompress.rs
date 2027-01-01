@@ -1,7 +1,7 @@
 //! Decompression. One thread decodes while another writes.
 
 use crate::Fail;
-use ferroflate::{gzip::Decoder, inflate::Error};
+use ferroflate::{inflate::Error, DecompressError, LimitedGzipDecoder};
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::sync::mpsc;
@@ -9,13 +9,16 @@ use std::thread;
 
 const BUFFER: usize = 256 << 10;
 
+const OVER_LIMIT: Fail = Fail::Data("output exceeds the --max-output limit");
+
 pub struct Decompressor<'a> {
     file: &'a File,
     buffer: Vec<u8>,
     /// The part of the buffer not decoded yet.
     from: usize,
     to: usize,
-    decoder: Decoder,
+    decoder: LimitedGzipDecoder,
+    max_output: u64,
     /// How the input ended, once it has.
     end: Option<Result<(), Fail>>,
     is_gzip: bool,
@@ -25,14 +28,16 @@ pub struct Decompressor<'a> {
 }
 
 impl<'a> Decompressor<'a> {
-    /// Reads the start of the input.
-    pub fn new(file: &'a File) -> Result<Self, Fail> {
+    /// Reads the start of the input. All its members together may hold `max_output` bytes.
+    pub fn new(file: &'a File, max_output: Option<u64>) -> Result<Self, Fail> {
+        let max_output = max_output.unwrap_or(u64::MAX);
         let mut new = Self {
             file,
             buffer: vec![0; BUFFER],
             from: 0,
             to: 0,
-            decoder: Decoder::new(),
+            decoder: LimitedGzipDecoder::new(max_output),
+            max_output,
             end: None,
             is_gzip: false,
             garbage: false,
@@ -77,12 +82,17 @@ impl<'a> Decompressor<'a> {
         (self.read, self.written)
     }
 
-    /// Copies an input that is not gzip data.
+    /// Copies an input that is not gzip data, within the same limit.
     pub fn copy(&mut self, mut output: &File) -> Result<(), Fail> {
+        let mut left = self.max_output;
         loop {
-            output
-                .write_all(&self.buffer[self.from..self.to])
-                .map_err(Fail::Write)?;
+            let held = &self.buffer[self.from..self.to];
+            let fits = usize::try_from(left).map_or(held.len(), |left| left.min(held.len()));
+            output.write_all(&held[..fits]).map_err(Fail::Write)?;
+            if fits < held.len() {
+                return Err(OVER_LIMIT);
+            }
+            left -= fits as u64;
             self.from = self.to;
             if !self.more()? {
                 return Ok(());
@@ -150,7 +160,7 @@ impl<'a> Decompressor<'a> {
             Ok(true) if output.is_empty() => Ok(true),
             Ok(true) => self.at_member().inspect(|&another| {
                 if another {
-                    self.decoder.reset();
+                    self.decoder.next_member();
                 }
             }),
             Ok(false)
@@ -164,7 +174,8 @@ impl<'a> Decompressor<'a> {
                 }
             }
             Ok(false) => Ok(true),
-            Err(Error::ChecksumMismatch) => {
+            Err(DecompressError::OutputLimit) => Err(OVER_LIMIT),
+            Err(DecompressError::Invalid(Error::ChecksumMismatch)) => {
                 Err(Fail::Data("invalid compressed data -- checksum error"))
             }
             Err(_) => Err(Fail::Data("invalid compressed data -- format violated")),
