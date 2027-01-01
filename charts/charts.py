@@ -22,35 +22,33 @@ LEVELS = [1, 6, 9]
 ALL = ENGINES | {e: e for e in ["deflate-turbo", "zune-inflate", "zenflate", "zflate", "giong-flate", "fdeflate"]}
 ALL |= {"zlib-ng": "zlib-ng (C)", "libdeflate": "libdeflate (C)"}
 
-# Each file brings its own background, so it stays readable wherever it is shown.
+# The highlight belongs to the measured bar, never to an extension of it.
+OIL = """<defs>
+<linearGradient id="oil" x2="0" y2="1">
+<stop stop-color="#050505"/><stop offset=".13" stop-color="#555"/>
+<stop offset=".22" stop-color="#161616"/><stop offset=".53" stop-color="#030303"/>
+<stop offset=".86" stop-color="#222"/><stop offset="1" stop-color="#080808"/>
+</linearGradient>
+<radialGradient id="bead" cx="29%" cy="21%" r="82%">
+<stop stop-color="white"/><stop offset=".12" stop-color="#bbb"/>
+<stop offset=".25" stop-color="#292929"/><stop offset=".59" stop-color="#010101"/>
+<stop offset=".88" stop-color="#232323"/><stop offset="1" stop-color="#050505"/>
+</radialGradient>
+</defs>"""
 STYLE = """
-text { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328 }
-.title { font-size: 18px; font-weight: 600 }
-.head { font-weight: 600 }
+text { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #222; font-variant-numeric: tabular-nums }
+.title { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; fill: #080808 }
+.head { font-weight: 650 }
 .small { font-size: 12px }
-.soft { fill: #59636e }
-.card { fill: #ffffff; stroke: #d1d9e0 }
-.grid { stroke: #e4e8ec }
-.axis { stroke: #818b98 }
-.ferroflate { --c: #c4302b }
-.sirocco { --c: #57606a }
-.zlib-rs { --c: #8c959f }
-.miniz { --c: #b9c0c8 }
-.bar, .dot { fill: var(--c) }
-.path { stroke: var(--c); fill: none; stroke-width: 2 }
-text.ferroflate { fill: #c4302b; font-weight: 600 }
-@media (prefers-color-scheme: dark) {
-  text { fill: #f0f6fc }
-  .soft { fill: #9198a1 }
-  .card { fill: #0d1117; stroke: #3d444d }
-  .grid { stroke: #262c34 }
-  .axis { stroke: #656c76 }
-  .ferroflate { --c: #ff6a60 }
-  .sirocco { --c: #b1bac4 }
-  .zlib-rs { --c: #7d8590 }
-  .miniz { --c: #545d68 }
-  text.ferroflate { fill: #ff6a60 }
-}
+.soft { fill: #515151 }
+.card { fill: #fff }
+.grid { stroke: #e6e6e6 }
+.axis { stroke: #888 }
+.bar.ferroflate { fill: url(#oil) }
+.sirocco { fill: #737373 }
+.zlib-rs { fill: #aaa }
+.miniz { fill: #ccc }
+text.ferroflate { fill: #000; font-weight: 700 }
 """
 
 
@@ -92,13 +90,29 @@ def line(x1, y1, x2, y2, kind):
     return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" class="{kind}"/>'
 
 
-def write(name, height, title, desc, body, extra_style=""):
+def bar(x, y, width, height, kind):
+    ours = kind == "ferroflate"
+    radius = height / 2 if ours else 2
+    rect = f'<rect x="{x}" y="{y}" width="{width:.1f}" height="{height}" rx="{radius}" class="bar {kind}"/>'
+    if not ours or width < 42:
+        return rect
+    # Five tips sit inside the right endpoint, leaving the value label clear.
+    tips = []
+    for i, rise in enumerate((2, 4, 6, 3, 2)):
+        cx = x + width - 10 - i * 6
+        tips.append(f'<path transform="translate({cx:.1f} {y})" d="M-3 1 Q-1 0 0 -{rise} Q1 0 3 1Z" fill="#080808"/>')
+    return rect + "".join(tips)
+
+
+def write(name, height, title, desc, body, extra_style="", header=72):
     path = Path(__file__).with_name(f"{name}.svg")
     size = f'viewBox="0 0 840 {height}" width="840" height="{height}"'
     path.write_text("\n".join([
         f'<svg xmlns="http://www.w3.org/2000/svg" {size} role="img" aria-labelledby="{name}-title {name}-desc">',
         f'<title id="{name}-title">{escape(title)}</title>', f'<desc id="{name}-desc">{escape(desc)}</desc>',
-        f"<style>{STYLE}{extra_style}</style>", f'<rect x="0.5" y="0.5" width="839" height="{height - 1}" rx="8" class="card"/>',
+        OIL, f"<style>{STYLE}{extra_style}</style>",
+        f'<rect x="0.5" y="0.5" width="839" height="{height - 1}" class="card"/>',
+        line(1, header, 839, header, "grid"),
         *body, "</svg>", ""]))
     print(path)
 
@@ -125,7 +139,7 @@ def speed(runs, note):
                 found.append(f"{name} {times:.2f}x")
                 if x == left[0]:
                     body.append(text(24, y + 11, name, "ferroflate" if engine == "ferroflate" else ""))
-                body.append(f'<rect x="{x}" y="{y}" width="{times * scale:.1f}" height="14" rx="2" class="bar {engine}"/>')
+                body.append(bar(x, y, times * scale, 14, engine))
                 body.append(text(x + times * scale + 6, y + 11, f"{times:.2f}x", "ferroflate" if engine == "ferroflate" else "soft"))
                 y += gap
             desc.append(f"{cpu}, {task}: {', '.join(found)}.")
@@ -134,41 +148,41 @@ def speed(runs, note):
     write("speed", y + 30, title, " ".join(desc), body)
 
 
-# Different shapes for engines that often produce nearly identical sizes.
+# Use distinct silhouettes and open markers instead of relying on hue.
 MARKS = {
-    "ferroflate": ("circle", "#c4302b"), "sirocco": ("circle", "#3478b6"),
-    "zlib-rs": ("square", "#8759ad"), "miniz": ("diamond", "#657584"),
-    "zlib-ng": ("cross", "#168577"), "deflate-turbo": ("diamond", "#11796e"),
-    "zune-inflate": ("circle", "#af743a"), "zenflate": ("triangle", "#5475ae"),
-    "zflate": ("square", "#b26680"), "giong-flate": ("cross", "#735b94"),
-    "fdeflate": ("triangle", "#95642a"), "libdeflate": ("cross", "#476579"),
+    "ferroflate": "circle", "sirocco": "open-circle",
+    "zlib-rs": "square", "miniz": "diamond",
+    "zlib-ng": "cross", "deflate-turbo": "open-diamond",
+    "zune-inflate": "down", "zenflate": "triangle",
+    "zflate": "open-square", "giong-flate": "times",
+    "fdeflate": "open-triangle", "libdeflate": "open-down",
 }
 SHAPES = {
     "circle": '<circle r="4.5"/>',
     "square": '<rect x="-4" y="-4" width="8" height="8"/>',
     "diamond": '<path d="M0 -6 L6 0 0 6 -6 0Z"/>',
     "triangle": '<path d="M0 -6 L5 4 -5 4Z"/>',
+    "down": '<path d="M0 6 L5 -4 -5 -4Z"/>',
+    "times": '<path d="M-4 -4 L4 4 M-4 4 L4 -4" style="stroke:#666;stroke-width:2.5"/>',
     "cross": '<path d="M-5 -1.5 H-1.5 V-5 H1.5 V-1.5 H5 V1.5 H1.5 V5 H-1.5 V1.5 H-5Z"/>',
 }
 PLOT_STYLE = """
-.dot { stroke: #fff; stroke-width: 0.8 }
-.path { stroke-width: 1.5; opacity: 0.48 }
-.ring, .front { fill: none; stroke: #334155; stroke-width: 1.6 }
+.dot { fill: #666; stroke: #fff; stroke-width: 0.8 }
+.dot.open { fill: #fff; stroke: #555; stroke-width: 1.6 }
+.dot.ferroflate { fill: url(#bead); stroke: #141414; stroke-width: .6 }
+.path { stroke: #aaa; stroke-width: 1.5; fill: none }
+.path.ferroflate { stroke: #111; stroke-width: 2 }
+.ring, .front { fill: none; stroke: #111; stroke-width: 1.6 }
 .front { stroke-dasharray: 4 4; stroke-width: 1.2 }
 .label { paint-order: stroke; stroke: #fff; stroke-width: 4; stroke-linejoin: round }
-@media (prefers-color-scheme: dark) {
-  .dot { stroke: #0d1117; filter: brightness(1.4) }
-  .path { filter: brightness(1.4) }
-  .label { stroke: #0d1117 }
-  .ring, .front { stroke: #cbd5e1 }
-}
 """
 
 def mark(x, y, engine, on_front=False, hint=""):
-    shape, color = MARKS[engine]
+    kind, _, shape = MARKS[engine].rpartition("-")
+    classes = "dot ferroflate" if engine == "ferroflate" else "dot open" if kind else "dot"
     ring = '<circle r="7.5" class="ring"/>' if on_front else ""
     title = f"<title>{escape(hint)}</title>" if hint else ""
-    return (f'<g transform="translate({x:.2f} {y:.2f})" style="--c:{color}" class="dot">'
+    return (f'<g transform="translate({x:.2f} {y:.2f})" class="{classes}">'
             f'{title}{ring}{SHAPES[shape]}</g>')
 
 def compression(cases, names, silesia):
@@ -241,7 +255,8 @@ def tradeoff(runs, version, silesia=False):
                     if engine != "fdeflate":
                         a, b = positions[engine, 9]
                         c, d = positions[engine, 6]
-                        body.append(f'<path d="M{a:.2f} {b:.2f} L{c:.2f} {d:.2f}" class="path" style="--c:{MARKS[engine][1]}"/>')
+                        kind = "path ferroflate" if engine == "ferroflate" else "path"
+                        body.append(f'<path d="M{a:.2f} {b:.2f} L{c:.2f} {d:.2f}" class="{kind}"/>')
             row = sorted(positions[k] for k in best if k[1] in levels and k[0] != "fdeflate")
             for (a, b), (c, d) in zip(row, row[1:]):
                 body.append(f'<path d="M{a:.2f} {b:.2f} V{d:.2f} H{c:.2f}" class="front"/>')
@@ -324,7 +339,7 @@ def engines(folders, version):
                 if result:
                     times, grew = result
                     label, end = f"{times:.2f}x" + (f", {grew:+.1%}" if level else ""), x + times * scale
-                    body.append(f'<rect x="{x}" y="{y}" width="{times * scale:.1f}" height="13" rx="2" class="bar {kind or "zlib-rs"}"/>')
+                    body.append(bar(x, y, times * scale, 13, kind or "zlib-rs"))
                 else:
                     label, end = f"no level {level}", x + scale
                 said.append(f"{name} {label}")
@@ -336,7 +351,7 @@ def engines(folders, version):
     body += [text(24, y + 12, "Through flate2: ferroflate, sirocco, zlib-rs, miniz_oxide and zlib-ng. The other seven are called directly.", "soft small"),
              text(24, y + 30, f"fdeflate has a single compression level, shown as level 1. ferroflate {version}, Rust {', '.join(sorted(rust))}, 1 thread.", "soft small"),
              text(24, y + 48, f"Geometric mean over 12 files, {rounds}.", "soft small")]
-    write("engines", y + 66, title, " ".join(desc), body)
+    write("engines", y + 66, title, " ".join(desc), body, header=108)
     tradeoff(runs, version, silesia=True)
 
 

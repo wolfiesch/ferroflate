@@ -1,43 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 602" width="840" height="602" role="img" aria-labelledby="speed-title speed-desc">
 <title id="speed-title">Speed compared with miniz_oxide</title>
 <desc id="speed-desc">AMD Ryzen 9 9950X3D, Decompress: ferroflate 2.83x, sirocco 2.07x, zlib-rs 1.58x, miniz_oxide 1.00x. AMD Ryzen 9 9950X3D, Compress, level 1: ferroflate 1.93x, sirocco 1.32x, zlib-rs 1.57x, miniz_oxide 1.00x. AMD Ryzen 9 9950X3D, Compress, level 6: ferroflate 4.34x, sirocco 2.92x, zlib-rs 2.11x, miniz_oxide 1.00x. AMD Ryzen 9 9950X3D, Compress, level 9: ferroflate 5.49x, sirocco 4.27x, zlib-rs 1.31x, miniz_oxide 1.00x. Apple M1, Decompress: ferroflate 3.04x, sirocco 2.42x, zlib-rs 1.59x, miniz_oxide 1.00x. Apple M1, Compress, level 1: ferroflate 1.76x, sirocco 1.26x, zlib-rs 1.34x, miniz_oxide 1.00x. Apple M1, Compress, level 6: ferroflate 3.72x, sirocco 2.74x, zlib-rs 1.83x, miniz_oxide 1.00x. Apple M1, Compress, level 9: ferroflate 4.77x, sirocco 4.09x, zlib-rs 1.25x, miniz_oxide 1.00x.</desc>
+<defs>
+<linearGradient id="oil" x2="0" y2="1">
+<stop stop-color="#050505"/><stop offset=".13" stop-color="#555"/>
+<stop offset=".22" stop-color="#161616"/><stop offset=".53" stop-color="#030303"/>
+<stop offset=".86" stop-color="#222"/><stop offset="1" stop-color="#080808"/>
+</linearGradient>
+<radialGradient id="bead" cx="29%" cy="21%" r="82%">
+<stop stop-color="white"/><stop offset=".12" stop-color="#bbb"/>
+<stop offset=".25" stop-color="#292929"/><stop offset=".59" stop-color="#010101"/>
+<stop offset=".88" stop-color="#232323"/><stop offset="1" stop-color="#050505"/>
+</radialGradient>
+</defs>
 <style>
-text { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328 }
-.title { font-size: 18px; font-weight: 600 }
-.head { font-weight: 600 }
+text { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #222; font-variant-numeric: tabular-nums }
+.title { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; fill: #080808 }
+.head { font-weight: 650 }
 .small { font-size: 12px }
-.soft { fill: #59636e }
-.card { fill: #ffffff; stroke: #d1d9e0 }
-.grid { stroke: #e4e8ec }
-.axis { stroke: #818b98 }
-.ferroflate { --c: #c4302b }
-.sirocco { --c: #57606a }
-.zlib-rs { --c: #8c959f }
-.miniz { --c: #b9c0c8 }
-.bar, .dot { fill: var(--c) }
-.path { stroke: var(--c); fill: none; stroke-width: 2 }
-text.ferroflate { fill: #c4302b; font-weight: 600 }
-@media (prefers-color-scheme: dark) {
-  text { fill: #f0f6fc }
-  .soft { fill: #9198a1 }
-  .card { fill: #0d1117; stroke: #3d444d }
-  .grid { stroke: #262c34 }
-  .axis { stroke: #656c76 }
-  .ferroflate { --c: #ff6a60 }
-  .sirocco { --c: #b1bac4 }
-  .zlib-rs { --c: #7d8590 }
-  .miniz { --c: #545d68 }
-  text.ferroflate { fill: #ff6a60 }
-}
+.soft { fill: #515151 }
+.card { fill: #fff }
+.grid { stroke: #e6e6e6 }
+.axis { stroke: #888 }
+.bar.ferroflate { fill: url(#oil) }
+.sirocco { fill: #737373 }
+.zlib-rs { fill: #aaa }
+.miniz { fill: #ccc }
+text.ferroflate { fill: #000; font-weight: 700 }
 </style>
-<rect x="0.5" y="0.5" width="839" height="601" rx="8" class="card"/>
+<rect x="0.5" y="0.5" width="839" height="601" class="card"/>
+<line x1="1.0" y1="72.0" x2="839.0" y2="72.0" class="grid"/>
 <text x="24.0" y="36.0" class="title" text-anchor="start">Speed compared with miniz_oxide</text>
 <text x="24.0" y="58.0" class="soft" text-anchor="start">How many times as fast as flate2&#x27;s default engine. Longer bars are faster.</text>
 <text x="136.0" y="88.0" class="head" text-anchor="start">AMD Ryzen 9 9950X3D</text>
 <text x="24.0" y="120.0" class="head" text-anchor="start">Decompress</text>
 <line x1="192.0" y1="127.0" x2="192.0" y2="207.0" class="axis"/>
 <text x="24.0" y="141.0" class="ferroflate" text-anchor="start">ferroflate</text>
-<rect x="136" y="130" width="158.6" height="14" rx="2" class="bar ferroflate"/>
+<rect x="136" y="130" width="158.6" height="14" rx="7.0" class="bar ferroflate"/><path transform="translate(284.6 130)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/><path transform="translate(278.6 130)" d="M-3 1 Q-1 0 0 -4 Q1 0 3 1Z" fill="#080808"/><path transform="translate(272.6 130)" d="M-3 1 Q-1 0 0 -6 Q1 0 3 1Z" fill="#080808"/><path transform="translate(266.6 130)" d="M-3 1 Q-1 0 0 -3 Q1 0 3 1Z" fill="#080808"/><path transform="translate(260.6 130)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/>
 <text x="300.6" y="141.0" class="ferroflate" text-anchor="start">2.83x</text>
 <text x="24.0" y="161.0" class="" text-anchor="start">sirocco</text>
 <rect x="136" y="150" width="115.7" height="14" rx="2" class="bar sirocco"/>
@@ -51,7 +50,7 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <text x="24.0" y="236.0" class="head" text-anchor="start">Compress, level 1</text>
 <line x1="192.0" y1="243.0" x2="192.0" y2="323.0" class="axis"/>
 <text x="24.0" y="257.0" class="ferroflate" text-anchor="start">ferroflate</text>
-<rect x="136" y="246" width="108.2" height="14" rx="2" class="bar ferroflate"/>
+<rect x="136" y="246" width="108.2" height="14" rx="7.0" class="bar ferroflate"/><path transform="translate(234.2 246)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/><path transform="translate(228.2 246)" d="M-3 1 Q-1 0 0 -4 Q1 0 3 1Z" fill="#080808"/><path transform="translate(222.2 246)" d="M-3 1 Q-1 0 0 -6 Q1 0 3 1Z" fill="#080808"/><path transform="translate(216.2 246)" d="M-3 1 Q-1 0 0 -3 Q1 0 3 1Z" fill="#080808"/><path transform="translate(210.2 246)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/>
 <text x="250.2" y="257.0" class="ferroflate" text-anchor="start">1.93x</text>
 <text x="24.0" y="277.0" class="" text-anchor="start">sirocco</text>
 <rect x="136" y="266" width="73.7" height="14" rx="2" class="bar sirocco"/>
@@ -65,7 +64,7 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <text x="24.0" y="352.0" class="head" text-anchor="start">Compress, level 6</text>
 <line x1="192.0" y1="359.0" x2="192.0" y2="439.0" class="axis"/>
 <text x="24.0" y="373.0" class="ferroflate" text-anchor="start">ferroflate</text>
-<rect x="136" y="362" width="242.9" height="14" rx="2" class="bar ferroflate"/>
+<rect x="136" y="362" width="242.9" height="14" rx="7.0" class="bar ferroflate"/><path transform="translate(368.9 362)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/><path transform="translate(362.9 362)" d="M-3 1 Q-1 0 0 -4 Q1 0 3 1Z" fill="#080808"/><path transform="translate(356.9 362)" d="M-3 1 Q-1 0 0 -6 Q1 0 3 1Z" fill="#080808"/><path transform="translate(350.9 362)" d="M-3 1 Q-1 0 0 -3 Q1 0 3 1Z" fill="#080808"/><path transform="translate(344.9 362)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/>
 <text x="384.9" y="373.0" class="ferroflate" text-anchor="start">4.34x</text>
 <text x="24.0" y="393.0" class="" text-anchor="start">sirocco</text>
 <rect x="136" y="382" width="163.7" height="14" rx="2" class="bar sirocco"/>
@@ -79,7 +78,7 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <text x="24.0" y="468.0" class="head" text-anchor="start">Compress, level 9</text>
 <line x1="192.0" y1="475.0" x2="192.0" y2="555.0" class="axis"/>
 <text x="24.0" y="489.0" class="ferroflate" text-anchor="start">ferroflate</text>
-<rect x="136" y="478" width="307.3" height="14" rx="2" class="bar ferroflate"/>
+<rect x="136" y="478" width="307.3" height="14" rx="7.0" class="bar ferroflate"/><path transform="translate(433.3 478)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/><path transform="translate(427.3 478)" d="M-3 1 Q-1 0 0 -4 Q1 0 3 1Z" fill="#080808"/><path transform="translate(421.3 478)" d="M-3 1 Q-1 0 0 -6 Q1 0 3 1Z" fill="#080808"/><path transform="translate(415.3 478)" d="M-3 1 Q-1 0 0 -3 Q1 0 3 1Z" fill="#080808"/><path transform="translate(409.3 478)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/>
 <text x="449.3" y="489.0" class="ferroflate" text-anchor="start">5.49x</text>
 <text x="24.0" y="509.0" class="" text-anchor="start">sirocco</text>
 <rect x="136" y="498" width="239.3" height="14" rx="2" class="bar sirocco"/>
@@ -92,7 +91,7 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <text x="198.0" y="549.0" class="soft" text-anchor="start">1.00x</text>
 <text x="492.0" y="88.0" class="head" text-anchor="start">Apple M1</text>
 <line x1="548.0" y1="127.0" x2="548.0" y2="207.0" class="axis"/>
-<rect x="492" y="130" width="170.5" height="14" rx="2" class="bar ferroflate"/>
+<rect x="492" y="130" width="170.5" height="14" rx="7.0" class="bar ferroflate"/><path transform="translate(652.5 130)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/><path transform="translate(646.5 130)" d="M-3 1 Q-1 0 0 -4 Q1 0 3 1Z" fill="#080808"/><path transform="translate(640.5 130)" d="M-3 1 Q-1 0 0 -6 Q1 0 3 1Z" fill="#080808"/><path transform="translate(634.5 130)" d="M-3 1 Q-1 0 0 -3 Q1 0 3 1Z" fill="#080808"/><path transform="translate(628.5 130)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/>
 <text x="668.5" y="141.0" class="ferroflate" text-anchor="start">3.04x</text>
 <rect x="492" y="150" width="135.8" height="14" rx="2" class="bar sirocco"/>
 <text x="633.8" y="161.0" class="soft" text-anchor="start">2.42x</text>
@@ -101,7 +100,7 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <rect x="492" y="190" width="56.0" height="14" rx="2" class="bar miniz"/>
 <text x="554.0" y="201.0" class="soft" text-anchor="start">1.00x</text>
 <line x1="548.0" y1="243.0" x2="548.0" y2="323.0" class="axis"/>
-<rect x="492" y="246" width="98.4" height="14" rx="2" class="bar ferroflate"/>
+<rect x="492" y="246" width="98.4" height="14" rx="7.0" class="bar ferroflate"/><path transform="translate(580.4 246)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/><path transform="translate(574.4 246)" d="M-3 1 Q-1 0 0 -4 Q1 0 3 1Z" fill="#080808"/><path transform="translate(568.4 246)" d="M-3 1 Q-1 0 0 -6 Q1 0 3 1Z" fill="#080808"/><path transform="translate(562.4 246)" d="M-3 1 Q-1 0 0 -3 Q1 0 3 1Z" fill="#080808"/><path transform="translate(556.4 246)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/>
 <text x="596.4" y="257.0" class="ferroflate" text-anchor="start">1.76x</text>
 <rect x="492" y="266" width="70.8" height="14" rx="2" class="bar sirocco"/>
 <text x="568.8" y="277.0" class="soft" text-anchor="start">1.26x</text>
@@ -110,7 +109,7 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <rect x="492" y="306" width="56.0" height="14" rx="2" class="bar miniz"/>
 <text x="554.0" y="317.0" class="soft" text-anchor="start">1.00x</text>
 <line x1="548.0" y1="359.0" x2="548.0" y2="439.0" class="axis"/>
-<rect x="492" y="362" width="208.2" height="14" rx="2" class="bar ferroflate"/>
+<rect x="492" y="362" width="208.2" height="14" rx="7.0" class="bar ferroflate"/><path transform="translate(690.2 362)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/><path transform="translate(684.2 362)" d="M-3 1 Q-1 0 0 -4 Q1 0 3 1Z" fill="#080808"/><path transform="translate(678.2 362)" d="M-3 1 Q-1 0 0 -6 Q1 0 3 1Z" fill="#080808"/><path transform="translate(672.2 362)" d="M-3 1 Q-1 0 0 -3 Q1 0 3 1Z" fill="#080808"/><path transform="translate(666.2 362)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/>
 <text x="706.2" y="373.0" class="ferroflate" text-anchor="start">3.72x</text>
 <rect x="492" y="382" width="153.6" height="14" rx="2" class="bar sirocco"/>
 <text x="651.6" y="393.0" class="soft" text-anchor="start">2.74x</text>
@@ -119,7 +118,7 @@ text.ferroflate { fill: #c4302b; font-weight: 600 }
 <rect x="492" y="422" width="56.0" height="14" rx="2" class="bar miniz"/>
 <text x="554.0" y="433.0" class="soft" text-anchor="start">1.00x</text>
 <line x1="548.0" y1="475.0" x2="548.0" y2="555.0" class="axis"/>
-<rect x="492" y="478" width="267.2" height="14" rx="2" class="bar ferroflate"/>
+<rect x="492" y="478" width="267.2" height="14" rx="7.0" class="bar ferroflate"/><path transform="translate(749.2 478)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/><path transform="translate(743.2 478)" d="M-3 1 Q-1 0 0 -4 Q1 0 3 1Z" fill="#080808"/><path transform="translate(737.2 478)" d="M-3 1 Q-1 0 0 -6 Q1 0 3 1Z" fill="#080808"/><path transform="translate(731.2 478)" d="M-3 1 Q-1 0 0 -3 Q1 0 3 1Z" fill="#080808"/><path transform="translate(725.2 478)" d="M-3 1 Q-1 0 0 -2 Q1 0 3 1Z" fill="#080808"/>
 <text x="765.2" y="489.0" class="ferroflate" text-anchor="start">4.77x</text>
 <rect x="492" y="498" width="228.9" height="14" rx="2" class="bar sirocco"/>
 <text x="726.9" y="509.0" class="soft" text-anchor="start">4.09x</text>
