@@ -55,6 +55,25 @@ These charts use the 12 Silesia files, so their numbers differ from the ones abo
 
 See [the full results and limitations](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md). To repeat the measurements, run `python3 bench/bench.py`.
 
+### Rebuilding and pushing container images
+
+After a source change, how much time can faster gzip save from the start of `go build` until the registry accepts the image? We compared BuildKit's default gzip writer with an experimental parallel writer using [ferroflate 0.2.3](https://crates.io/crates/ferroflate/0.2.3) at level 7. The results measure the whole integration, including parallelism. Stock BuildKit doesn't ship this writer.
+
+Each cell shows the median percentage of time saved across four paired runs. Negative means slower. The controlled link ran at 100 Mb/s with a 60 ms round trip. On the local and controlled links, the experimental writer won all four pairs in every row.
+
+| Host | Application | Local | Controlled | Remote | Remote wins |
+|---|---|---:|---:|---:|---:|
+| Apple M4 Pro (ARM64) | GoAWK | 28.3% | 8.5% | 17.1% | 3/4 |
+| | vmauth | 31.2% | 13.7% | 17.9% | 4/4 |
+| | esbuild | 7.6% | 6.7% | −2.4% | 1/4 |
+| AMD Ryzen 9 9950X3D (AMD64) | GoAWK | 27.3% | 9.7% | 17.7% | 4/4 |
+| | vmauth | 33.1% | 14.2% | 32.1% | 3/4 |
+| | esbuild | 9.5% | 6.8% | 9.7% | 4/4 |
+
+The changed layers were 1.2% to 2.4% smaller. Remote upload times varied enough to outweigh compression savings. For esbuild on the M4 Pro, the gzip writer saved 212 ms but the upload took 228 ms longer, both paired medians.
+
+On January 1, 2027, we ran Go 1.27.1 and BuildKit `7cbc3e44` in Linux guests with four virtual CPUs and pushed to Distribution 3.1.5. Each writer started with fresh caches in each pair. We timed a cold build, an unchanged rebuild and then the source change shown above. Cold builds saved much less time, and unchanged rebuilds showed no consistent benefit.
+
 ## Use
 
 ```toml
