@@ -355,7 +355,7 @@ These lists use unrounded ratios. They include a row when either speed ratio is 
 
 [Run the comparison or score the recorded timings](bench/README.md#trailer-replay). The public runner replaces the original machine-specific setup. It uses the same Rust harness, lockfile, adapter revisions and file order. The `runner` hash in the recording identifies the original orchestration script, not the portable one.
 
-Each engine compressed the [same 12 whole Silesia files](bench/files.json), 211,938,580 bytes in all, at level 6 using raw DEFLATE. Levels are settings within each engine, not a guarantee of equal output sizes. This measures compression on one CPU, not decompression, disk throughput or application startup.
+Each engine compressed the [same 12 whole Silesia files](bench/files.json), 211,938,580 bytes in all, at level 6 using raw DEFLATE. Levels are settings within each engine, not a guarantee of equal output sizes. [Another run compares ferroflate and libdeflate at similar sizes](#libdeflate-at-similar-output-sizes). This measures compression on one CPU, not decompression, disk throughput or application startup.
 
 | Engine | Median time, seconds | Output, bytes |
 | --- | ---: | ---: |
@@ -385,6 +385,34 @@ The four Rust engines used `flate2::Compress`. We tested the [published ferrofla
 - **Earlier source:** The [fuzzing table](EVIDENCE.md#fuzzing) for `ead6e8bdc` totals 49,169,465 libFuzzer executions across eight targets, not unique inputs. Checks included comparing decode results with C zlib and having libdeflate and miniz_oxide read compressed data. Fuzzing missed an `Encoder::reset` bug fixed before 0.2.3 shipped.
 
 The original runner made these stream checks. The recording retains one output size and hash per engine and file. A fresh replay repeats the checks on each timed pass.
+
+## Libdeflate at similar output sizes
+
+The replay above compares both engines at level 6, where libdeflate writes less. This run compares levels whose total output sizes are close, using the same 12 files, CPU, adapter and locked dependencies. [Run it or score the recorded timings](bench/README.md#similar-output-sizes).
+
+| Engine | Level | Median time, seconds | Output, bytes |
+| --- | ---: | ---: | ---: |
+| ferroflate 0.2.3 | 6 | 1.525 | 68,579,804 |
+| libdeflate 1.27 | 4 | 1.730 | 69,472,516 |
+| ferroflate 0.2.3 | 7 | 1.891 | 66,789,547 |
+| libdeflate 1.27 | 5 | 1.953 | 68,168,916 |
+| libdeflate 1.27 | 6 | 2.195 | 67,509,984 |
+| libdeflate 1.27 | 8 | 3.768 | 66,764,294 |
+
+- Ferroflate level 6 took 12% less time than libdeflate level 4 and wrote 1.3% fewer bytes. It took 22% less time than libdeflate level 5 but wrote 0.6% more.
+- Ferroflate level 7 took 14% less time than libdeflate level 6 and wrote 1.1% fewer bytes. It took about half the time of libdeflate level 8 and wrote 0.04% more.
+
+Ferroflate was faster in all six rounds of each of these comparisons, but not on every file. On `nci`, libdeflate level 5 was faster than ferroflate level 6, and level 4 was about even. On `xml`, libdeflate level 6 was slightly faster than ferroflate level 7. Some individual files also came out larger with ferroflate, including `sao` in all four comparisons.
+
+<details>
+<summary>How we chose the levels and ran the test</summary>
+
+- We chose the levels from their output sizes, before reading any timings. We had decided in advance to treat libdeflate level 4 as the main test for ferroflate level 6, and to compare ferroflate level 7 with libdeflate level 8. Ferroflate level 7 against libdeflate level 6 was not part of that plan. We added it to the scoring before this run’s results came in. This run does not include libdeflate level 7.
+- This is one CPU, an AMD Ryzen 5 3600 under WSL2, with one thread pinned to Linux virtual CPU 7. Each configuration ran once in each position across six rounds, with the same idle and load checks as the replay. Data stayed in memory, and each process warmed up once before its timed pass.
+- Python’s zlib decoded all 432 timed streams (12 files × 6 configurations × 6 rounds) to the original bytes. Each configuration produced identical compressed bytes in every round.
+- [Per-file times, output hashes, run order and build identities](bench/matched-size.json). The `runner` hash identifies the original orchestration script, not the portable one.
+
+</details>
 
 ## Sirocco 0.4.3
 

@@ -28,6 +28,17 @@ Each engine gets one turn in each position across five rounds. Each process comp
 
 The table reports the median of five whole-pass times per engine, not the sum of per-file medians. Raw timings, checksums and build details go under `bench/results/`. The original run used CPU 7 on a Ryzen 5 3600 under WSL2 with idle and load checks. The portable runner records the load but does not enforce those machine-specific conditions. Expect times and possibly rankings to differ.
 
+### Similar output sizes
+
+Add `--matched-size` to either command to compare ferroflate levels 6 and 7 with libdeflate levels 4, 5, 6 and 8:
+
+```sh
+python3 bench/replay.py --matched-size --recorded
+python3 bench/replay.py --matched-size
+```
+
+This uses six rounds instead of five and applies [a patch](level.patch) to a temporary copy of the harness so it can read the level from the environment. Everything else works as described above. See [the results](../EVIDENCE-0.2.3.md#libdeflate-at-similar-output-sizes) and [the recording](matched-size.json).
+
 ## Original benchmark
 
 ### Engines
