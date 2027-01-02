@@ -12,7 +12,7 @@ You need Python 3.9, Rust 1.95, git, curl, a C compiler and CMake. The first run
 
 From `bench/`, run `downstream/check.sh` to compare ferroflate and miniz_oxide using the same patched flate2. It prepares `flate2/` if needed. Pass `zlib-rs` or `sirocco` to check those engines too.
 
-- **maybenot 2.2.2:** machines load across backends, but `Machine::name()` depends on the compressed representation. Keep the same encoder if other systems use those names as identifiers.
+- **maybenot 2.2.2:** `Machine::name()` depends on the compressed bytes. Run `downstream/check.sh ferroflate-miniz-zlib9` to check historical names against the native `miniz-compat` encoder. The patched flate2 routes only level 9 zlib writes to it. Other levels, raw DEFLATE and gzip keep the usual encoder.
 - **yawc:** use ferroflate 0.2.4 or later with yawc 0.6.1. Earlier ferroflate versions return an error there when an empty message follows another message with context takeover. yawc 0.5.0 never returns in that case, with any engine that, like zlib, writes no second marker for a repeated sync flush. Update yawc, or send a single zero byte for an empty message at a byte boundary, as the test shows.
 
 For WebSocket `permessage-deflate`, run `cargo test --locked --release --manifest-path websocket/Cargo.toml` against C zlib. After preparing `flate2/`, repeat with `websocket/adapter/Cargo.toml` for the adapter. These checks cover both directions, with and without context takeover. The encoder can use the full 32 KiB window. Don't negotiate a smaller outgoing window unless you also limit the history.
