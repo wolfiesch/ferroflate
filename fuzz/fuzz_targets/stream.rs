@@ -17,8 +17,6 @@ fuzz_target!(|input: &[u8]| {
     let data = expand(program, 1 << 19);
     let mid = data.len() * usize::from(*split) / 256;
     let flush = [Flush::None, Flush::Partial, Flush::Sync, Flush::Full][usize::from(*b >> 6)];
-    // Keep reproductions independent of earlier inputs in the fuzz process.
-    Encoder::set_cache_enabled(false);
     let mut encoder = Encoder::new(wrap, a % 11);
     let mut wire = Vec::new();
     for (mut part, mode, level) in [
