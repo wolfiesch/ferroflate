@@ -14,6 +14,8 @@ include = ["/src", "/tests", "/LICENSE", "/THIRD-PARTY-NOTICES.md", "/README.md"
 default = ["std"]
 # Enables Read and Write adapters, std::error::Error and run-time checksum selection.
 std = ["crc32fast/std", "simd-adler32/std"]
+# Native level 9 streaming encoder for existing serialized data.
+miniz-compat = []
 
 [dependencies]
 bytemuck = { version = "1", default-features = false }
@@ -23,3 +25,4 @@ simd-adler32 = { version = "0.3", default-features = false }
 [dev-dependencies]
 flate2 = "1"
 miniz_oxide = "0.9"
+miniz_reference = { package = "miniz_oxide", version = "=0.8.9" }

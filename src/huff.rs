@@ -123,7 +123,11 @@ fn merge_leaves<const WIDE: bool, const SLOTS: usize>(
 /// The usual path packs nine-bit symbol IDs below their weights. Above the sentinel threshold
 /// the same merge reads weights from the original histogram and uses a wide sentinel instead.
 /// `SLOTS` is a power of two above the alphabet size.
-fn huffman_lengths_into<const SLOTS: usize>(freqs: &[u32], limit: usize, lens: &mut [u8]) {
+pub(crate) fn huffman_lengths_into<const SLOTS: usize>(
+    freqs: &[u32],
+    limit: usize,
+    lens: &mut [u8],
+) {
     lens.fill(0);
     let mut packed = [0u32; SLOTS];
     let (mut max, mut total, mut count) = (0, 0u64, 0);
@@ -172,7 +176,7 @@ fn huffman_lengths_into<const SLOTS: usize>(freqs: &[u32], limit: usize, lens: &
 }
 
 /// Canonical codes, reversed for DEFLATE's least-significant-bit-first writer.
-fn canonical_codes<const N: usize>(lens: &[u8; N]) -> [u32; N] {
+pub(crate) fn canonical_codes<const N: usize>(lens: &[u8; N]) -> [u32; N] {
     // Most symbols are unused, and repeated adds to one counter wait for each other.
     let (mut counts, mut odd) = ([0u32; 16], [0u32; 16]);
     for pair in lens.chunks(2) {
@@ -199,10 +203,10 @@ fn canonical_codes<const N: usize>(lens: &[u8; N]) -> [u32; N] {
     codes
 }
 
-const CL_ORDER: [usize; 19] = [
+pub(crate) const CL_ORDER: [usize; 19] = [
     16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
 ];
-const CL_EXTRA: [u8; 19] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7];
+pub(crate) const CL_EXTRA: [u8; 19] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7];
 
 pub(crate) struct BlockPlan {
     lit_lens: [u8; 286],
@@ -362,7 +366,7 @@ fn fixed_bits(lit_freq: &[u32; 286], dist_freq: &[u32; 30]) -> u64 {
 
 /// Low nine token bits select a literal or a length including its extra bits. The high nine
 /// select a second literal or the operation that combines a distance code and its extra bits.
-struct Spelling {
+pub(crate) struct Spelling {
     first_val: [u64; 512],
     first_len: [u8; 512],
     mul: [u32; 512],
@@ -371,7 +375,7 @@ struct Spelling {
 }
 
 impl Spelling {
-    const fn new(
+    pub(crate) const fn new(
         lit_codes: &[u32; 286],
         lit_lens: &[u8; 286],
         dist_codes: &[u32; 30],
@@ -429,7 +433,7 @@ impl Spelling {
     }
 
     #[inline(always)]
-    fn spell(&self, token: u32) -> (u64, u64) {
+    pub(crate) fn spell(&self, token: u32) -> (u64, u64) {
         let lo = token as usize & 511;
         let hi = (token >> 23) as usize;
         let second = (token >> 9)
@@ -443,7 +447,7 @@ impl Spelling {
     }
 }
 
-static FIXED_SPELLING: Spelling = {
+pub(crate) static FIXED_SPELLING: Spelling = {
     let mut lit = [0; 286];
     let mut s = 0;
     while s < 286 {

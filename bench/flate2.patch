@@ -1,5 +1,4 @@
 diff --git a/Cargo.toml b/Cargo.toml
-index abf614f..01d8adb 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -19,6 +19,7 @@ and raw deflate streams.
@@ -29,7 +28,7 @@ index abf614f..01d8adb 100644
  
  ## Use the pure Rust `miniz_oxide` backend (default).
  ## This implementation uses only safe Rust code and doesn't require a C compiler.
-@@ -66,6 +67,10 @@ rust_backend = ["miniz_oxide", "any_impl"]
+@@ -66,6 +67,13 @@ rust_backend = ["miniz_oxide", "any_impl"]
  ## It does not require a C compiler but uses `unsafe` Rust for optimization.
  zlib-rs = ["any_zlib", "dep:zlib-rs"] # zlib-rs uses its own crc32 implementation.
  
@@ -37,15 +36,17 @@ index abf614f..01d8adb 100644
 +## Only takes effect when no other backend is enabled, so turn off the default features.
 +ferroflate = ["any_impl", "dep:ferroflate", "dep:crc32fast"]
 +
++## Preserve historical miniz_oxide 0.8.9 bytes for level 9 zlib writes.
++ferroflate-miniz-zlib9 = ["ferroflate", "ferroflate/miniz-compat"]
++
  ## Use the pure Rust `miniz_oxide` backend.
  miniz_oxide = ["any_impl", "dep:miniz_oxide", "dep:crc32fast"]
  
 diff --git a/src/ffi/ferroflate.rs b/src/ffi/ferroflate.rs
 new file mode 100644
-index 0000000..86b3b46
 --- /dev/null
 +++ b/src/ffi/ferroflate.rs
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,199 @@
 +//! Adapt the `ferroflate` streaming codecs to flate2's slice API.
 +
 +use super::*;
@@ -132,8 +133,24 @@ index 0000000..86b3b46
 +    }
 +}
 +
++enum Writer {
++    Native(Encoder),
++    #[cfg(feature = "ferroflate-miniz-zlib9")]
++    Compatible(::ferroflate::MinizEncoder),
++}
++
++impl Writer {
++    fn new(level: Compression, zlib_header: bool) -> Self {
++        #[cfg(feature = "ferroflate-miniz-zlib9")]
++        if zlib_header && level == Compression::best() {
++            return Self::Compatible(::ferroflate::MinizEncoder::new(true));
++        }
++        Self::Native(Encoder::new(zlib_header, level.level().min(10) as u8))
++    }
++}
++
 +pub struct Deflate {
-+    encoder: Encoder,
++    encoder: Writer,
 +    total_in: u64,
 +    total_out: u64,
 +    finishing: bool,
@@ -160,14 +177,18 @@ index 0000000..86b3b46
 +
 +    fn can_read_without_input(&self) -> bool {
 +        // zio drains pending bytes with None. At EOF it must use Finish.
-+        !self.finishing && self.encoder.has_pending_output()
++        match &self.encoder {
++            Writer::Native(inner) => !self.finishing && inner.has_pending_output(),
++            #[cfg(feature = "ferroflate-miniz-zlib9")]
++            Writer::Compatible(inner) => !self.finishing && inner.has_pending_output(),
++        }
 +    }
 +}
 +
 +impl DeflateBackend for Deflate {
 +    fn make(level: Compression, zlib_header: bool, _window_bits: u8) -> Self {
 +        Self {
-+            encoder: Encoder::new(zlib_header, level.level().min(10) as u8),
++            encoder: Writer::new(level, zlib_header),
 +            total_in: 0,
 +            total_out: 0,
 +            finishing: false,
@@ -201,7 +222,11 @@ index 0000000..86b3b46
 +            FlushCompress::Full => Flush::Full,
 +            FlushCompress::Finish => Flush::Finish,
 +        };
-+        let p = self.encoder.compress(input, output, mode);
++        let p = match &mut self.encoder {
++            Writer::Native(inner) => inner.compress(input, output, mode),
++            #[cfg(feature = "ferroflate-miniz-zlib9")]
++            Writer::Compatible(inner) => inner.compress(input, output, mode),
++        };
 +        self.total_in += p.consumed as u64;
 +        self.total_out += p.written as u64;
 +        self.finishing = flush == FlushCompress::Finish;
@@ -210,7 +235,11 @@ index 0000000..86b3b46
 +    }
 +
 +    fn reset(&mut self) {
-+        self.encoder.reset();
++        match &mut self.encoder {
++            Writer::Native(inner) => inner.reset(),
++            #[cfg(feature = "ferroflate-miniz-zlib9")]
++            Writer::Compatible(inner) => inner.reset(),
++        }
 +        self.total_in = 0;
 +        self.total_out = 0;
 +        self.finishing = false;
@@ -218,13 +247,18 @@ index 0000000..86b3b46
 +    }
 +}
 diff --git a/src/ffi/mod.rs b/src/ffi/mod.rs
-index be8e331..93b86dd 100644
 --- a/src/ffi/mod.rs
 +++ b/src/ffi/mod.rs
-@@ -94,9 +94,21 @@ mod sirocco;
+@@ -94,9 +94,27 @@ mod sirocco;
  ))]
  pub use self::sirocco::*;
  
++#[cfg(all(
++    feature = "ferroflate-miniz-zlib9",
++    any(feature = "any_zlib", feature = "miniz_oxide", feature = "sirocco")
++))]
++compile_error!("ferroflate-miniz-zlib9 cannot preserve identifiers with another backend enabled");
++
 +// Use ferroflate only when it is the only backend selected.
 +#[cfg(all(
 +    not(any(feature = "any_zlib", feature = "miniz_oxide", feature = "sirocco")),
