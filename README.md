@@ -141,7 +141,7 @@ Version 0.2.4 had this cache on by default, and 0.2.5 turned it off. Measured wi
 | Apple M1, macOS 15 | 5% to 6% slower, one file 15% | 13% slower |
 | Apple M4 Pro, macOS 26 | 2% to 6% slower, one file 16% | 6% slower |
 
-With the cache off, unzipping the 24 files was 1% to 3% faster than with 0.2.3 in all four setups. With musl, one file took 7% to 8% longer when it was unzipped a second time, and writing was about as fast as with 0.2.3. The musl programs were static builds with Rust's bundled musl and its default allocator. `Encoder::set_cache_enabled(true)` in 0.2.5 was not measured with musl, and other memory allocators were not measured at all. See the [0.2.5 release notes](https://github.com/wolfiesch/ferroflate/releases/tag/v0.2.5).
+With the cache off, unzipping the 24 files was 1% to 3% faster than with 0.2.3 in all four setups. With musl, one file took 7% to 8% longer when it was unzipped a second time, and writing was about as fast as with 0.2.3. The musl programs were static builds with Rust's bundled musl and its default allocator. With musl, `Encoder::set_cache_enabled(true)` cuts writing time by 29% to 36%, which matches 0.2.4. Six of the 24 files then take longer to unzip on the same thread than with 0.2.3, up to 14%. Other memory allocators were not measured. See the [0.2.5 release notes](https://github.com/wolfiesch/ferroflate/releases/tag/v0.2.5).
 
 **Decompress** with `inflate::Inflater::new(zlib)` or `gzip::Decoder::new()`. After each call to `decompress`, advance the slices by the changes in `total_in()` and `total_out()`. The stream is complete only when the call returns `Ok(true)`. With a small output slice, a call may read up to 64 KiB of output ahead, so check `can_read_without_input()` before you wait for more input.
 
