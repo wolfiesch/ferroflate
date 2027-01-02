@@ -138,8 +138,9 @@ Version 0.2.4 had this cache on by default, and 0.2.5 turned it off. Measured wi
 |---|---|---|
 | Ryzen 9 9950X3D, Linux with glibc | 2% to 4% slower, one file 13% | 33% slower |
 | Apple M1, macOS 15 | 5% to 6% slower, one file 15% | 13% slower |
+| Apple M4 Pro, macOS 26 | 2% to 6% slower, one file 16% | 6% slower |
 
-With the cache off, unzipping was 1% to 3% faster than with 0.2.3 on both machines. Other memory allocators were not measured. See the [0.2.5 release notes](https://github.com/wolfiesch/ferroflate/releases/tag/v0.2.5).
+With the cache off, unzipping was 1% to 3% faster than with 0.2.3 on all three machines. Other memory allocators were not measured. See the [0.2.5 release notes](https://github.com/wolfiesch/ferroflate/releases/tag/v0.2.5).
 
 **Decompress** with `inflate::Inflater::new(zlib)` or `gzip::Decoder::new()`. After each call to `decompress`, advance the slices by the changes in `total_in()` and `total_out()`. The stream is complete only when the call returns `Ok(true)`. With a small output slice, a call may read up to 64 KiB of output ahead, so check `can_read_without_input()` before you wait for more input.
 
