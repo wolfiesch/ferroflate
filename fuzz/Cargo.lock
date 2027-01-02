@@ -59,7 +59,7 @@ dependencies = [
 
 [[package]]
 name = "ferroflate"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "bytemuck",
  "crc32fast",
@@ -71,7 +71,7 @@ name = "ferroflate-fuzz"
 version = "0.0.0"
 dependencies = [
  "ferroflate 0.2.2",
- "ferroflate 0.2.5",
+ "ferroflate 0.2.6",
  "flate2",
  "libdeflater",
  "libfuzzer-sys",
