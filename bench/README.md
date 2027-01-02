@@ -93,7 +93,7 @@ piece only once that is consumed. The default, 0, offers all remaining input on 
 
 ## Trailer replay
 
-This is a separate benchmark from `bench.py`. To recalculate the [trailer table](../EVIDENCE-0.2.3.md#five-engine-replay) from [the recording](five-engine.json) without downloading or building anything, run this from the repository root (bash or zsh, Python 3.9 or newer):
+This is a separate benchmark from `bench.py`. To recalculate the [trailer table](../EVIDENCE-0.2.4.md#five-engine-replay) from [the recording](five-engine-0.2.4.json) without downloading or building anything, run this from the repository root (bash or zsh, Python 3.9 or newer):
 
 ```sh
 python3 bench/replay.py --recorded
@@ -105,7 +105,7 @@ To run all five engines yourself on Linux or macOS, install Git, curl, a C compi
 python3 bench/replay.py
 ```
 
-This downloads only the Silesia corpus, the pinned flate2 revisions and the locked crates. It uses the published ferroflate 0.2.3 crate with the proposed adapter, not your checkout of the library. No patch is applied to your checkout. On Linux, set `BENCH_CPU` to an available CPU number to pin the timed processes with `taskset`.
+This downloads only the Silesia corpus, the pinned flate2 revisions and the locked crates. It uses the published ferroflate 0.2.4 crate with the proposed adapter, not your checkout of the library. Add `--version 0.2.3` to any replay command to use the [0.2.3 recording](five-engine.json) and crate instead. No patch is applied to your checkout. On Linux, set `BENCH_CPU` to an available CPU number to pin the timed processes with `taskset`.
 
 Each engine gets one turn in each position across five rounds. Each process compresses all twelve files twice in memory at level 6 using raw DEFLATE. Only the second pass counts. The runner checks that Python's zlib decodes every timed stream to the original bytes with no trailing data, then compares sizes and SHA-256 hashes with the recording. A different output stops the comparison, even if it decodes correctly.
 
@@ -120,7 +120,7 @@ python3 bench/replay.py --matched-size --recorded
 python3 bench/replay.py --matched-size
 ```
 
-This uses six rounds instead of five and applies [a patch](level.patch) to a temporary copy of the harness so it can read the level from the environment. Everything else works as described above. See [the results](../EVIDENCE-0.2.3.md#libdeflate-at-similar-output-sizes) and [the recording](matched-size.json).
+This uses six rounds instead of five and applies [a patch](level.patch) to a temporary copy of the harness so it can read the level from the environment. Everything else works as described above. See [the results](../EVIDENCE-0.2.4.md#libdeflate-at-similar-output-sizes) and [the recording](matched-size-0.2.4.json).
 
 ## Original benchmark
 

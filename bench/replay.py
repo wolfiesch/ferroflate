@@ -22,6 +22,8 @@ ADAPTER = "3279ec599451744f4662954b7983af0ae7a51f9e"
 def prepare(work, recording):
     race = work / "race"
     shutil.copytree(ROOT / "race", race, ignore=shutil.ignore_patterns("target"))
+    if "lockfile" in recording:
+        (race / recording["lockfile"]).replace(race / "Cargo.lock")
     if "patch" in recording:
         subprocess.run(["git", "apply", "-p3", str(ROOT / recording["patch"])], cwd=race, check=True)
     for key, path in (("harness", "src/main.rs"), ("lock", "Cargo.lock")):
@@ -133,8 +135,11 @@ def main():
     parser.add_argument("--recorded", action="store_true", help="score the recording without running the engines")
     parser.add_argument("--matched-size", action="store_true",
                         help="compare ferroflate with libdeflate at levels that write similar sizes")
+    parser.add_argument("--version", choices=("0.2.3", "0.2.4"), default="0.2.4",
+                        help="ferroflate version to replay (default: %(default)s)")
     args = parser.parse_args()
-    data = (ROOT / ("matched-size.json" if args.matched_size else "five-engine.json")).read_bytes()
+    suffix = "" if args.version == "0.2.3" else f"-{args.version}"
+    data = (ROOT / f"{'matched-size' if args.matched_size else 'five-engine'}{suffix}.json").read_bytes()
     recording = json.loads(data)
     if args.recorded:
         print("Recorded results:", recording["cpu"])

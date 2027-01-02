@@ -353,7 +353,7 @@ These lists use unrounded ratios. They include a row when either speed ratio is 
 
 ## Five-engine replay
 
-[Run the comparison or score the recorded timings](bench/README.md#trailer-replay). The public runner replaces the original machine-specific setup. It uses the same Rust harness, lockfile, adapter revisions and file order. The `runner` hash in the recording identifies the original orchestration script, not the portable one.
+These are the 0.2.3 timings. [The 0.2.4 page](EVIDENCE-0.2.4.md#five-engine-replay) has a newer run. [Run the comparison or score the recorded timings](bench/README.md#trailer-replay) with `--version 0.2.3`. The public runner replaces the original machine-specific setup. It uses the same Rust harness, lockfile, adapter revisions and file order. The `runner` hash in the recording identifies the original orchestration script, not the portable one.
 
 Each engine compressed the [same 12 whole Silesia files](bench/files.json), 211,938,580 bytes in all, at level 6 using raw DEFLATE. Levels are settings within each engine, not a guarantee of equal output sizes. [Another run compares ferroflate and libdeflate at similar sizes](#libdeflate-at-similar-output-sizes). This measures compression on one CPU, not decompression, disk throughput or application startup.
 
@@ -388,7 +388,7 @@ The original runner made these stream checks. The recording retains one output s
 
 ## Libdeflate at similar output sizes
 
-The replay above compares both engines at level 6, where libdeflate writes less. This run compares levels whose total output sizes are close, using the same 12 files, CPU, adapter and locked dependencies. [Run it or score the recorded timings](bench/README.md#similar-output-sizes).
+The replay above compares both engines at level 6, where libdeflate writes less. This run compares levels whose total output sizes are close, using the same 12 files, CPU, adapter and locked dependencies. [Run it or score the recorded timings](bench/README.md#similar-output-sizes) with `--version 0.2.3`.
 
 | Engine | Level | Median time, seconds | Output, bytes |
 | --- | ---: | ---: | ---: |
