@@ -132,6 +132,15 @@ To compress many separate inputs, reuse a `Deflater` and an output `Vec<u8>`. Ea
 
 With `std`, a thread can save one set of buffers from a finished encoder for the next one. Call `Encoder::set_cache_enabled(true)` on each thread that writes many streams, such as the members of a ZIP file. The cache is off by default, because the saved memory can slow down reading archives on the same thread. It holds at most 2 MiB of idle buffer capacity per thread (up to 32 MiB for 16 workers). Buffers can retain earlier input and are not wiped. `Encoder::set_cache_enabled(false)` releases them. `no_std` builds have no thread cache.
 
+Version 0.2.4 had this cache on by default, and 0.2.5 turned it off. Measured with 24 ZIP files through flate2 and the zip crate:
+
+| | Writing ZIP files with the cache off (0.2.5 vs 0.2.4) | Slowest unzip with the cache on (0.2.4 vs 0.2.3) |
+|---|---|---|
+| Ryzen 9 9950X3D, Linux with glibc | 2% to 4% slower, one file 13% | 33% slower |
+| Apple M1, macOS 15 | 5% to 6% slower, one file 15% | 13% slower |
+
+With the cache off, unzipping was 1% to 3% faster than with 0.2.3 on both machines. Other memory allocators were not measured. See the [0.2.5 release notes](https://github.com/wolfiesch/ferroflate/releases/tag/v0.2.5).
+
 **Decompress** with `inflate::Inflater::new(zlib)` or `gzip::Decoder::new()`. After each call to `decompress`, advance the slices by the changes in `total_in()` and `total_out()`. The stream is complete only when the call returns `Ok(true)`. With a small output slice, a call may read up to 64 KiB of output ahead, so check `can_read_without_input()` before you wait for more input.
 
 `gzip::Decoder` stops after one member. Call `reset` to read another. To bound output even when the decoder reads ahead, use `LimitedInflater::new(zlib, max_output)` or `LimitedGzipDecoder::new(max_output)`. Call `next_member` on the limited gzip decoder to keep the same cumulative limit and byte counts across members.
