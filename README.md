@@ -13,7 +13,7 @@ This crate is new, and the API may still change. [Try a round trip](#use) or see
 
 ## Speed
 
-[Replay the five-engine comparison](https://github.com/wolfiesch/ferroflate/blob/main/bench/README.md#trailer-replay) or [inspect the recorded results](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md#five-engine-replay). The trailer uses whole Silesia files at level 6. The 84-file figures below come from the [original release benchmark](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md).
+[Replay the five-engine comparison](https://github.com/wolfiesch/ferroflate/blob/main/bench/README.md#trailer-replay) or [inspect the recorded results](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.4.md#five-engine-replay) for 0.2.4. The trailer uses whole Silesia files at level 6. The 84-file figures below come from the [original release benchmark](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md).
 
 **Which version of sirocco?** The release charts and tables below use **0.4.2**. In a [separate comparison with 0.4.3](https://github.com/wolfiesch/ferroflate/blob/main/EVIDENCE-0.2.3.md#sirocco-043), ferroflate compressed 12 Silesia excerpts at 1.57 to 1.63 times the speed at level 6 and wrote 0.76% fewer bytes. **Sirocco decoded faster** on both machines. The excerpts, hardware and adapter differ from the release benchmarks.
 
