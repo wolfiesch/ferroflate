@@ -8,6 +8,7 @@ publish = false
 [features]
 miniz = ["flate2/rust_backend"]
 ferroflate = ["flate2/ferroflate"]
+ferroflate-miniz-zlib9 = ["ferroflate", "flate2/ferroflate-miniz-zlib9"]
 sirocco = ["flate2/sirocco"]
 zlib-rs = ["flate2/zlib-rs"]
 zlib-ng = ["flate2/zlib-ng"]

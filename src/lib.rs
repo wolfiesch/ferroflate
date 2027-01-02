@@ -33,7 +33,7 @@
 //! one input on several threads, see [`Deflater::deflate_part`].
 //!
 //! The lazy search follows libdeflate and the planner follows Zstandard. `THIRD-PARTY-NOTICES.md`
-//! holds all three licences.
+//! holds the licences, including the reference for the optional `miniz-compat` encoder.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -44,6 +44,8 @@ extern crate std;
 #[cfg(feature = "std")]
 pub mod bufread;
 mod common;
+#[cfg(feature = "miniz-compat")]
+mod compat;
 mod fast;
 pub mod gzip;
 mod huff;
@@ -63,6 +65,8 @@ pub mod write;
 
 use alloc::{vec, vec::Vec};
 use common::BitWriter;
+#[cfg(feature = "miniz-compat")]
+pub use compat::MinizEncoder;
 use core::ops::Range;
 pub use limited::{
     gunzip, gunzip_into, undeflate, undeflate_into, unzlib, unzlib_into, DecompressError,
