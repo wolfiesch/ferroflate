@@ -2,7 +2,7 @@
 
 Up to version 0.2.0, ferroflate was called `blood-deflate`. Version 0.2.1 only changes the name.
 
-See [the 0.2.3 measurements](EVIDENCE-0.2.3.md) for all twelve engines and [Changes in 0.2.3](#changes-in-023) for how it compares with 0.2.2. [EVIDENCE-0.2.2.md](EVIDENCE-0.2.2.md) has the same tables for version 0.2.2.
+See [the 0.2.4 replays](EVIDENCE-0.2.4.md) for five engines on whole Silesia files, [the 0.2.3 measurements](EVIDENCE-0.2.3.md) for all twelve engines and [Changes in 0.2.3](#changes-in-023) for how it compares with 0.2.2. [EVIDENCE-0.2.2.md](EVIDENCE-0.2.2.md) has the same tables for version 0.2.2.
 
 Measured with version 0.1.0, unless a section says otherwise. [EVIDENCE-0.1.1.md](EVIDENCE-0.1.1.md) and [EVIDENCE-0.1.2.md](EVIDENCE-0.1.2.md) have the same tables for versions 0.1.1 and 0.1.2. [Changes in 0.1.1](#changes-in-011), [Changes in 0.1.2](#changes-in-012) and [Changes in 0.2.0](#changes-in-020) sum up what is different.
 
