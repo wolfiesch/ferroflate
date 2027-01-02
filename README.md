@@ -205,7 +205,7 @@ To compress files from the command line on every core, use [wolf-zip](https://gi
 - **Decompression** is fuzzed against C zlib. Both must return the same bytes and agree on whether the input is valid, whether it arrives whole or in pieces.
 - **Compression** is fuzzed at every level. libdeflate and miniz_oxide must both unpack the result to the original data.
 - **Determinism** is checked within a build. Reusing an encoder, resetting a stream or compressing parts independently must give the same bytes for the same input, settings and sequence of calls.
-- **Compatibility** means existing decoders can read new streams. The default encoder may choose different bytes across releases. Only `Deflater::matching_blood()` must keep matching Blood byte for byte.
+- **Compatibility** means existing decoders can read new streams. The default encoder may choose different bytes across releases. `Deflater::matching_blood()` preserves Blood's bytes. For identifiers derived from miniz_oxide 0.8.9 level 9 streams, enable `miniz-compat` and use `MinizEncoder` without intermediate flushes. This native encoder is opt-in and does not change the default output.
 - **Streaming** is fuzzed by compressing in random steps and decompressing again. The `large` target starts with `Flush::Finish` on inputs around and above 2 MiB, varies output space and resets encoders with pending output.
 - **gzip** files with random headers, parts and damage are fuzzed against C zlib in the same way.
 - **Output limits** are checked against C zlib, including limits reached between gzip members or exactly at a checksum.
