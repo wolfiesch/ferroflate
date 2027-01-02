@@ -46,6 +46,8 @@ enum Wrapper {
 
 // ZIP writers often construct a new encoder for each member. Move the buffers
 // out of the slot while in use, so nested streams never share mutable state.
+// Off by default: idle buffers hold memory that later allocations, such as the
+// output of a ZIP reader, would otherwise reuse without new page faults.
 #[cfg(feature = "std")]
 type Buffers = (Deflater, Vec<u8>, Vec<u8>);
 
@@ -58,7 +60,7 @@ struct Cache {
 #[cfg(feature = "std")]
 std::thread_local! {
     static IDLE: Cache = const { Cache {
-        enabled: core::cell::Cell::new(true),
+        enabled: core::cell::Cell::new(false),
         buffers: core::cell::Cell::new(None),
     } };
 }
@@ -76,10 +78,9 @@ fn idle_capacity_is_local_bounded_and_releasable() {
         );
     }
 
-    assert!(Encoder::set_cache_enabled(false));
     finish(4096);
-    assert!(!Encoder::set_cache_enabled(true));
     assert_eq!(Encoder::new(false, 0).pending.capacity(), 0);
+    assert!(!Encoder::set_cache_enabled(true));
     finish(4096);
     std::thread::spawn(|| assert_eq!(Encoder::new(false, 0).pending.capacity(), 0))
         .join()
@@ -88,8 +89,8 @@ fn idle_capacity_is_local_bounded_and_releasable() {
     assert!(held.pending.capacity() >= 4096);
     assert_eq!(Encoder::new(false, 0).pending.capacity(), 0);
     finish(4096);
-    Encoder::set_cache_enabled(false);
-    Encoder::set_cache_enabled(true);
+    assert!(Encoder::set_cache_enabled(false));
+    assert!(!Encoder::set_cache_enabled(true));
     assert_eq!(Encoder::new(false, 0).pending.capacity(), 0);
     finish(2 * 1024 * 1024);
     assert_eq!(Encoder::new(false, 0).pending.capacity(), 0);
@@ -104,8 +105,8 @@ fn idle_capacity_is_local_bounded_and_releasable() {
 /// buffers the one-shot result. Drain it with empty input until [`Progress::done`].
 /// To bound buffering, feed smaller pieces with [`Flush::None`] before finishing.
 ///
-/// With `std`, dropping a finished encoder can retain up to 2 MiB of buffer
-/// capacity per thread for the next encoder. See `Encoder::set_cache_enabled`.
+/// With `std`, a thread can keep the buffers of a finished encoder for the next
+/// one. This is off by default. See `Encoder::set_cache_enabled`.
 pub struct Encoder {
     deflater: Deflater,
     wrapper: Wrapper,
@@ -166,9 +167,14 @@ impl Encoder {
     }
 
     /// Enable or disable buffer reuse between encoders on this thread and
-    /// return the previous setting. Enabled by default with `std`. Disabling
-    /// frees any idle buffers immediately. Live encoders are unaffected.
-    /// Buffers can contain earlier input and are not wiped on release.
+    /// return the previous setting. Disabled by default. When enabled, dropping
+    /// a finished encoder can keep up to 2 MiB of its buffers for the next one.
+    ///
+    /// Enable it on threads that mostly compress. Idle buffers hold memory that
+    /// other allocations could reuse, so reading archives on the same thread can
+    /// become slower. Disabling frees any idle buffers immediately. Live encoders
+    /// are unaffected. Buffers can contain earlier input and are not wiped on
+    /// release.
     #[cfg(feature = "std")]
     pub fn set_cache_enabled(enabled: bool) -> bool {
         IDLE.try_with(|slot| {
