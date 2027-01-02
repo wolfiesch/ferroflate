@@ -1,6 +1,6 @@
 # Measurements for 0.2.4
 
-Two compression runs on whole Silesia files. They cover one CPU and one corpus. The [0.2.3 page](EVIDENCE-0.2.3.md) has the wider release benchmark, which we have not rerun for 0.2.4.
+Two compression runs on whole Silesia files. They cover one CPU and one corpus. The [0.2.5 page](EVIDENCE-0.2.5.md) compares ferroflate with libdeflate on four CPUs and more kinds of files. The [0.2.3 page](EVIDENCE-0.2.3.md) has the wider release benchmark, which we have not rerun for 0.2.4.
 
 The [0.2.3 versions of these runs](EVIDENCE-0.2.3.md#five-engine-replay) took place on a different day. Comparing the two pages does not measure how much faster 0.2.4 is.
 
